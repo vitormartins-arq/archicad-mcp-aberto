@@ -363,8 +363,9 @@ async def _dispatch(client, receipt):
         )
     except AddOnError as exc:
         # The add-on answered with an error (or is not loaded): nothing was made.
+        receipt["native_error"] = exc.detail
         for item in items:
-            item.update(status="failed", error=exc.detail or str(exc))
+            item.update(status="failed", error=exc.detail or str(exc), native_error=exc.detail)
         return
     except ArchicadError as exc:
         return solids._unknown(receipt, f"CreateLinearDimensions: {exc}")
