@@ -18,6 +18,10 @@ do not change existing client drawings merely because this document was updated.
   If the edge or its endpoints are ambiguous, stop that placement.
 - For stacked units, use opposite edges to separate the IDs, preserving the same
   longitudinal alignment and the chosen edge midpoint anchors.
+- Keep the text **outside the equipment outline**. If it enters the equipment,
+  rotate the label around its selected edge-midpoint anchor, preserving that
+  point, readable text and longitudinal horizontal/vertical alignment. Do not
+  move the equipment to repair its label. Preserve manually approved examples.
 - IDs contain only the classification prefix and number, such as `SP01`, `CA01`,
   `CD01` and `PA01`. Do not append room names or other suffixes. Determine the
   prefix from the actual equipment classification; do not guess from appearance.
@@ -38,6 +42,14 @@ and an MCP image confirmed vertical condenser IDs on opposite edges without
 overlap. These are production observations from that chat, not tests run here.
 The user's requirement is the visual placement pattern and an associative owner;
 persistent binding to a particular hotspot is not an additional user requirement.
+
+The owning chat also reports CA07 as Vitor's manually approved outside-text
+example and CA08 matched by a pi rotation plus Symbol `text_way: General`, with
+image verification. This is an observed operation for that symbol, not a universal
+recipe. A Label's begin-to-end guide direction is **not necessarily its rendered
+Symbol text angle**: a guide near 35.264 degrees was observed with vertical text
+at 90 degrees. Read a native rendered-angle field when supported and always
+inspect an MCP image; guide-coordinate read-back alone is not visual certification.
 
 `modify_labels` exposes Symbol `text_way` (Parallel, Horizontal, Vertical, General)
 and `always_readable`, with read-back. It does not expose a native owner-hotspot

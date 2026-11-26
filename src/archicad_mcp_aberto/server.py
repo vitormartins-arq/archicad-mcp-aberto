@@ -110,6 +110,8 @@ Archicad MCP (read tools and safe wall and slab creation).
   If that midpoint hotspot is absent, derive the exact midpoint from two confirmed native
   corners of that edge; record it as derived, never invent a native hotspot identity.
   Stacked units use opposite edges. Verify native owner/anchor/orientation and an MCP image;
+  keep text outside the equipment, rotating the label about its edge midpoint if needed.
+  A Symbol's guide direction is not its rendered text angle; verify the actual image.
   do not claim a translated coordinate proves persistent Symbol hotspot binding.
 - "busy" (error 4001) means Archicad is in user input. Ask the user to finish, then retry.
   It does not mean an add-on is missing.
