@@ -8,7 +8,8 @@ do not change existing client drawings merely because this document was updated.
   for a horizontal axis and vertical for a vertical axis. Read the actual placed
   symbol and inspect the image; do not infer this axis from an arbitrary A/B name
   or assume the insertion angle alone determines the visible longitudinal axis.
-- Place the text at the **native midpoint hotspot of an edge** of that symbol.
+- Place the text at the **midpoint of an edge** of that symbol. Prefer an existing
+  native midpoint hotspot when available.
   Read `list_element_hotspots` first. Do not substitute the body center, object
   origin, nearest arbitrary point or bounding-box center. If no native midpoint
   hotspot exists, the exact midpoint of two confirmed native corner hotspots of
@@ -32,8 +33,11 @@ midpoint; condenser hotspot 1 is a front-edge midpoint. The cassette exposes
 center/corner hotspots, so its target was derived from corners 2/3. For stacked
 condensers, the opposite-edge target was derived from corners 5/6. These indices
 are library/configuration-specific examples, never universal hardcoded rules.
-The owning chat reports a verified single Symbol orientation edit; its batch was
-still running when reported. This does not prove persistent hotspot association.
+The owning chat reports all 42 Symbol orientations independently reread correctly,
+and an MCP image confirmed vertical condenser IDs on opposite edges without
+overlap. These are production observations from that chat, not tests run here.
+The user's requirement is the visual placement pattern and an associative owner;
+persistent binding to a particular hotspot is not an additional user requirement.
 
 `modify_labels` exposes Symbol `text_way` (Parallel, Horizontal, Vertical, General)
 and `always_readable`, with read-back. It does not expose a native owner-hotspot
@@ -42,9 +46,11 @@ native coordinates and owner/style preservation, but that test does **not** prov
 Symbol edge-hotspot anchoring or persistent following of a moved equipment edge.
 Attached `create_labels` can have its requested position recomputed by Archicad.
 
-Consequently, this version records the placement **policy**, not a certified
-automatic Symbol-label anchoring implementation. Do not claim semantic hotspot
-binding from a translated coordinate alone. A supported placement tool must use
+Consequently, this version records the placement **policy**. Point placement by
+translation with preserved owner can satisfy the visual rule; absence of a native
+edge-midpoint hotspot does not prohibit using the explicitly derived midpoint.
+Do not claim semantic hotspot binding from a translated coordinate alone. A
+future persistent-hotspot implementation must use
 explicit owner/label/hotspot identities, preview/token, editability and backup
 guards, preserve Symbol content/style, and verify the effective text anchor and
 orientation after rebuild. Validate equipment movement/rotation, stacked units,
