@@ -1849,7 +1849,7 @@ def _single_enum_value(definition: dict, requested: Any) -> dict:
     if definition.get("isEditable") is not True or definition.get("type") != "singleEnum":
         raise ValueError("single-enum definition must explicitly be editable")
     if not isinstance(requested, str):
-        raise ValueError("single-enum values require an exact nonlocalized value or GUID")
+        raise ValueError("single-enum values require an exact identifier from the current choices")
     possible = definition.get("possibleEnumValues")
     if not isinstance(possible, list) or not possible:
         raise ValueError("single-enum choices could not be read")
@@ -1863,6 +1863,9 @@ def _single_enum_value(definition: dict, requested: Any) -> dict:
             key = identifier.get("nonLocalizedValue")
         elif identifier.get("type") == "guid":
             key = identifier.get("guid")
+        elif identifier.get("type") == "displayValue":
+            # This is an actual API identifier kind, not a translated label alias.
+            key = identifier.get("displayValue")
         else:
             raise ValueError("unsupported single-enum identifier type")
         if key == requested:

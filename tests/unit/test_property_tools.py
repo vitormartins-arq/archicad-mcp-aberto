@@ -232,6 +232,32 @@ async def test_enum_uses_current_choice_id_and_reads_it_back():
     assert result["items"][0]["enum_definition"]["isEditable"] is True
 
 
+async def test_display_value_identifier_is_exact_and_verified():
+    fake = enum_model()
+    choices = fake.property_definitions[ENUM]["possibleEnumValues"]
+    choices[1]["enumValue"]["enumValueId"] = {"type": "displayValue", "displayValue": "-"}
+    async with client(fake) as c:
+        result = await apply(c, [change(prop=ENUM, new="-")])
+    assert result["status"] == "verified"
+    assert fake.property_values[A, ENUM] == value(
+        "singleEnum", {"type": "displayValue", "displayValue": "-"}
+    )
+
+
+async def test_display_value_choice_changes_invalidate_token():
+    fake = enum_model()
+    choice = fake.property_definitions[ENUM]["possibleEnumValues"][1]["enumValue"]
+    choice["enumValueId"] = {"type": "displayValue", "displayValue": "-"}
+    async with client(fake) as c:
+        preview = await write.set_property_values(c, [change(prop=ENUM, new="-")], 19723)
+        choice["enumValueId"]["displayValue"] = "--"
+        with pytest.raises(ValueError):
+            await write.set_property_values(
+                c, [change(prop=ENUM, new="-")], 19723, False, preview["confirmation_token"]
+            )
+    assert "API.SetPropertyValuesOfElements" not in fake.calls
+
+
 @pytest.mark.parametrize("requested", ["A Construir", "new", "invented", 1, True])
 async def test_enum_rejects_display_aliases_and_unknown_choices(requested):
     fake = enum_model()
