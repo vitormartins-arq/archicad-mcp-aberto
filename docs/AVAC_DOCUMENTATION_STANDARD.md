@@ -10,9 +10,11 @@ do not change existing client drawings merely because this document was updated.
   or assume the insertion angle alone determines the visible longitudinal axis.
 - Place the text at the **native midpoint hotspot of an edge** of that symbol.
   Read `list_element_hotspots` first. Do not substitute the body center, object
-  origin, nearest arbitrary point, bounding-box center or a computed edge midpoint
-  that is not an actual native hotspot. If the hotspot is ambiguous or absent,
-  stop that placement and report the missing supported anchor.
+  origin, nearest arbitrary point or bounding-box center. If no native midpoint
+  hotspot exists, the exact midpoint of two confirmed native corner hotspots of
+  the same edge may be used. Record the two corner identities and coordinates
+  and mark the target as a **derived edge midpoint**, not a native hotspot.
+  If the edge or its endpoints are ambiguous, stop that placement.
 - For stacked units, use opposite edges to separate the IDs, preserving the same
   longitudinal alignment and the chosen edge midpoint anchors.
 - IDs contain only the classification prefix and number, such as `SP01`, `CA01`,
@@ -23,6 +25,15 @@ do not change existing client drawings merely because this document was updated.
   overlaps and the correct ID. A successful write or an element count is not QA.
 
 ## Current capability boundary
+
+Production observations supplied by the WG chat (not independently inspected here):
+Split hotspot 1 is a rear-edge midpoint; PA diffuser hotspot 6 is a long-edge
+midpoint; condenser hotspot 1 is a front-edge midpoint. The cassette exposes
+center/corner hotspots, so its target was derived from corners 2/3. For stacked
+condensers, the opposite-edge target was derived from corners 5/6. These indices
+are library/configuration-specific examples, never universal hardcoded rules.
+The owning chat reports a verified single Symbol orientation edit; its batch was
+still running when reported. This does not prove persistent hotspot association.
 
 `modify_labels` exposes Symbol `text_way` (Parallel, Horizontal, Vertical, General)
 and `always_readable`, with read-back. It does not expose a native owner-hotspot

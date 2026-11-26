@@ -83,7 +83,8 @@ for all of Vitor's projects (blocks, add-ons, MCPs).
 
 Follow `docs/AVAC_DOCUMENTATION_STANDARD.md` for AVAC IDs and labels: associative
 automatic ID, longitudinal horizontal/vertical alignment, and an actual native
-edge-midpoint hotspot, never the object's origin or body center. Inspect an MCP
+edge-midpoint hotspot (or an explicitly identified midpoint derived from native
+edge corners when no midpoint hotspot exists), never the object's origin or body center. Inspect an MCP
 image after editing. This is a documentation policy; do not claim unsupported
 Symbol hotspot binding is implemented. Preserve client drawings unless authorized.
 

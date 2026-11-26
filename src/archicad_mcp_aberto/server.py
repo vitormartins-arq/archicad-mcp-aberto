@@ -107,6 +107,8 @@ Archicad MCP (read tools and safe wall and slab creation).
   (classification prefix + number only, e.g. SP01/CA01/CD01/PA01), parallel to the equipment's
   visible longitudinal axis (horizontal/vertical), at an actual native edge-midpoint hotspot
   read with list_element_hotspots. Never substitute the body center or object origin.
+  If that midpoint hotspot is absent, derive the exact midpoint from two confirmed native
+  corners of that edge; record it as derived, never invent a native hotspot identity.
   Stacked units use opposite edges. Verify native owner/anchor/orientation and an MCP image;
   do not claim a translated coordinate proves persistent Symbol hotspot binding.
 - "busy" (error 4001) means Archicad is in user input. Ask the user to finish, then retry.
