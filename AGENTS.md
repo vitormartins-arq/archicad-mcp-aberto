@@ -82,6 +82,9 @@ for all of Vitor's projects (blocks, add-ons, MCPs).
 ## AVAC documentation
 
 Follow `docs/AVAC_DOCUMENTATION_STANDARD.md` for AVAC IDs and labels: associative
+type IDs, shared by identical classification/model/specification/dimensions;
+intentional repeated IDs are valid and schedule quantities aggregate instances.
+Room/location/installation height alone do not create a new type. Use an
 automatic ID, longitudinal horizontal/vertical alignment, and an actual native
 edge-midpoint hotspot (or an explicitly identified midpoint derived from native
 edge corners when no midpoint hotspot exists), never the object's origin or body center. Inspect an MCP

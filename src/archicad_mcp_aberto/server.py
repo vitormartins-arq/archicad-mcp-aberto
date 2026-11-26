@@ -104,6 +104,10 @@ Archicad MCP (read tools and safe wall and slab creation).
   Never pick the first one. Ports are not permanent identities.
 - Lengths are in meters and angles in radians (SI), whatever the project display units.
 - AVAC labels: follow docs/AVAC_DOCUMENTATION_STANDARD.md. Use associative automatic IDs
+  as TYPE identifiers: equal classification/model/specification/dimensions share the SAME
+  repeated ID and schedules aggregate quantity. Never renumber identical units by instance;
+  room/location/installation height alone do not create a new type. Capacities copied from
+  favorites are not validated sizing; preserve 'to be determined' when applicable.
   (classification prefix + number only, e.g. SP01/CA01/CD01/PA01), parallel to the equipment's
   visible longitudinal axis (horizontal/vertical), at an actual native edge-midpoint hotspot
   read with list_element_hotspots. Never substitute the body center or object origin.

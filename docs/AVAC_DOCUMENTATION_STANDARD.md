@@ -25,11 +25,24 @@ do not change existing client drawings merely because this document was updated.
 - IDs contain only the classification prefix and number, such as `SP01`, `CA01`,
   `CD01` and `PA01`. Do not append room names or other suffixes. Determine the
   prefix from the actual equipment classification; do not guess from appearance.
+- The ID identifies an **equipment type, not a unique instance**. Equal
+  classification, model, specification and dimensions share the same repeated
+  ID. Advance the number only for a genuinely different type. Room, location and
+  installation height do not create a new type by themselves. Intentional repeated
+  type IDs are valid; schedules aggregate their quantities rather than renumbering
+  each instance. If specification data is incomplete, retain that uncertainty;
+  never present a capacity copied from a favorite as validated sizing.
 - After any orientation/position change, reread the native label, owner and
   coordinates and inspect an MCP image for alignment, readable text, edge anchor,
   overlaps and the correct ID. A successful write or an element count is not QA.
 
 ## Current capability boundary
+
+The owning WG chat supplied this typology grouping for its 42 units: SP01 (5,
+81.5 x 23 x 29.5 cm), SP02 (4, 140 x 32 x 40 cm), CA01 (10, 84 x 84 x 28 cm),
+CD01 (10, 80 x 33 x 68 cm), PA01 (13, panel 41 x 21 x 13 cm). These are project
+observations, not universal product specifications or fixed numbering rules.
+Capacities remain to be determined; this grouping does not validate HVAC sizing.
 
 Production observations supplied by the WG chat (not independently inspected here):
 Split hotspot 1 is a rear-edge midpoint; PA diffuser hotspot 6 is a long-edge
