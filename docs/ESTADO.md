@@ -1,5 +1,11 @@
 # Estado atual
 
+- **Attribute replacement investigation / 26 November 2026:** installed Tapir
+  does not register DeleteAndReplaceAttributes in the disposable test instance.
+  SDK Delete leaves missing references; replacement notifications are not an
+  executable replacement API. No destructive command exposed. See
+  ATTRIBUTE_REPLACEMENT_INVESTIGATION.md for coverage gates and known limits.
+
 - **Local runtime / 24 November 2026:** prepared Suspend Groups tools on the configured
   Python checkout while preserving surface-management, Lamp and saved-project deletion
   tools. LAB cotas wrapper is unchanged. Matching R45/R28 companion installation and MCP
