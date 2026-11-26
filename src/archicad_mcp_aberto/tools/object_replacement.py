@@ -60,7 +60,7 @@ def _placement(before: dict, source: dict, target: dict) -> tuple[dict, dict]:
     return placement, mount
 
 
-async def _data(client, port, guids, unid, timeout=None, *, target_index=None):
+async def _data(client, port, guids, unid, timeout=None, *, target_index=None, allow_errors=False):
     if (unid is None) == (target_index is None):
         raise ValueError("Supply exactly one of target_unid and target_index.")
     selector = {"targetUnid": unid} if unid is not None else {"targetIndex": target_index}
@@ -71,8 +71,17 @@ async def _data(client, port, guids, unid, timeout=None, *, target_index=None):
         raise ValueError("Unexpected object replacement snapshot cardinality.")
     if not result.get("sessionId") or not isinstance(result.get("target"), dict):
         raise ValueError("Missing native session/library identity.")
-    if any(not isinstance(r, dict) or "error" in r for r in result["objects"]):
-        raise ValueError("One or more instances are not readable standalone Objects.")
+    if any(not isinstance(r, dict) for r in result["objects"]):
+        raise ValueError("Malformed native source inspection row.")
+    errors = [
+        {"guid": guid, "error": row["error"]}
+        for guid, row in zip(guids, result["objects"], strict=True)
+        if "error" in row
+    ]
+    if errors and not allow_errors:
+        raise ValueError(f"Native source inspection failed; no replacement planned: {errors!r}")
+    if errors:
+        result = {**result, "partial": True, "source_errors": errors}
     return result
 
 
@@ -92,7 +101,9 @@ async def inspect_object_replacements(
         raise ValueError("target_index must be a positive integer.")
     return {
         "port": port,
-        **await _data(client, port, canonical, target_unid, target_index=target_index),
+        **await _data(
+            client, port, canonical, target_unid, target_index=target_index, allow_errors=True
+        ),
     }
 
 

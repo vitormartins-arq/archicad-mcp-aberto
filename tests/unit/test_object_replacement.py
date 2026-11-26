@@ -17,6 +17,19 @@ GUID = "ABAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA"
 UNID = "{11111111-1111-4111-8111-111111111111}-{22222222-2222-4222-8222-222222222222}"
 
 
+@pytest.mark.anyio
+async def test_inspection_keeps_native_source_error_while_planning_refuses(native):
+    error = {"code": -2130313112, "message": "Cannot read source", "stage": "source_library"}
+    native["objects"] = [{"error": error}]
+    async with ArchicadClient(transport=fake_transport(FakeArchicad(19723))) as client:
+        result = await tool.inspect_object_replacements(client, [GUID], target_index=7, port=19723)
+        assert result["partial"] is True
+        assert result["source_errors"] == [{"guid": GUID, "error": error}]
+        with pytest.raises(ValueError, match="no replacement planned"):
+            await tool._data(client, 19723, [GUID], UNID)
+    assert native["writes"] == []
+
+
 @pytest.fixture
 def native(monkeypatch, tmp_path):
     monkeypatch.setenv("ARCHICAD_MCP_RECEIPTS_DIR", str(tmp_path))
