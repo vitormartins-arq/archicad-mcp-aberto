@@ -34,6 +34,7 @@ from archicad_mcp_aberto.tools import (
     keynotes,
     level_dimensions,
     locks,
+    mep_creation,
     model_tasks,
     modify,
     object_replacement,
@@ -305,6 +306,46 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
             task_token,
             dry_run,
             confirmation_token,
+        )
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def get_ventilation_creation_state(ctx: Context, port: int | None = None) -> dict:
+        """Read installed native MEP creation capabilities and ventilation tool defaults."""
+        return await mep_creation.get_ventilation_creation_state(client_of(ctx), port)
+
+    @mcp.tool(annotations=WRITE)
+    async def create_ventilation_equipment(
+        ctx: Context,
+        equipment: list[mep_creation.VentilationEquipment],
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+        task_token: str | None = None,
+    ) -> dict:
+        """EXPERIMENTAL: native ventilation components. Disposable acceptance pending.
+
+        Explicit library/system GUIDs, XYZ metres and orthonormal orientation. Preview/token,
+        receipts and verified backup token in saved projects. No object fallback or save.
+        """
+        return await mep_creation.create_ventilation_equipment(
+            client_of(ctx), equipment, port, dry_run, confirmation_token, task_token
+        )
+
+    @mcp.tool(annotations=WRITE)
+    async def create_ventilation_routes(
+        ctx: Context,
+        routes: list[mep_creation.VentilationRoute],
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+        task_token: str | None = None,
+    ) -> dict:
+        """EXPERIMENTAL: native rectangular ventilation routes from explicit XYZ nodes.
+
+        Disposable acceptance pending; no fictitious objects. Preview/token and receipts.
+        """
+        return await mep_creation.create_ventilation_routes(
+            client_of(ctx), routes, port, dry_run, confirmation_token, task_token
         )
 
     @mcp.tool(annotations=READ_ONLY)

@@ -250,6 +250,16 @@ def _segments_intersect(a: Point, b: Point, c: Point, d: Point) -> bool:
 
 # operation -> (noun used in messages, per-item receipt key, note shown with a preview)
 OPERATIONS = {
+    "create_ventilation_equipment": (
+        "ventilation equipment",
+        "mep_receipt_id",
+        "Experimental native MEP creation; no save.",
+    ),
+    "create_ventilation_routes": (
+        "ventilation route",
+        "mep_receipt_id",
+        "Experimental native MEP creation; no save.",
+    ),
     "set_suspend_groups": (
         "Suspend Groups mode",
         "group_mode_receipt_id",
