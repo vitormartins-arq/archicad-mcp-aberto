@@ -103,6 +103,12 @@ Archicad MCP (read tools and safe wall and slab creation).
 - With several instances open, ask the user which project to use and pass its port.
   Never pick the first one. Ports are not permanent identities.
 - Lengths are in meters and angles in radians (SI), whatever the project display units.
+- AVAC labels: follow docs/AVAC_DOCUMENTATION_STANDARD.md. Use associative automatic IDs
+  (classification prefix + number only, e.g. SP01/CA01/CD01/PA01), parallel to the equipment's
+  visible longitudinal axis (horizontal/vertical), at an actual native edge-midpoint hotspot
+  read with list_element_hotspots. Never substitute the body center or object origin.
+  Stacked units use opposite edges. Verify native owner/anchor/orientation and an MCP image;
+  do not claim a translated coordinate proves persistent Symbol hotspot binding.
 - "busy" (error 4001) means Archicad is in user input. Ask the user to finish, then retry.
   It does not mean an add-on is missing.
 - Tools that say "requires Tapir" need the free Tapir add-on loaded (see tapir_status).

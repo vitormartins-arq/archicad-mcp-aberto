@@ -79,6 +79,14 @@ for all of Vitor's projects (blocks, add-ons, MCPs).
   needs a Graphisoft-issued MDID.
 - Never delete files on Vitor's computer.
 
+## AVAC documentation
+
+Follow `docs/AVAC_DOCUMENTATION_STANDARD.md` for AVAC IDs and labels: associative
+automatic ID, longitudinal horizontal/vertical alignment, and an actual native
+edge-midpoint hotspot, never the object's origin or body center. Inspect an MCP
+image after editing. This is a documentation policy; do not claim unsupported
+Symbol hotspot binding is implemented. Preserve client drawings unless authorized.
+
 ## Material revisions
 
 Read `docs/DISTRIBUTION.md` before preparing a delivery. Change the single revision
