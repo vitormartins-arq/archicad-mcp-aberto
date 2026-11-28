@@ -28,6 +28,10 @@ projects: https://claude.ai/artifact/B2FsgTjNSA9HM8aMvXHWEz
    Do not append or renumber entries in Drive. Record new lessons (LA-xxx) and open
    items (P-xxx) in repository documentation, checking existing IDs. Use `docs/LICOES-APRENDIDAS.md` for new generic public entries once an authorized entry is needed; label its migration status explicitly, and never represent it as a complete historical register before validation.
    Migration must preserve history and exclude private information from this public repo.
+   The proposed historical digest is `docs/LICOES-APRENDIDAS.md`. Once this migration
+   is approved and integrated, consult it for public technical history; current code,
+   AGENTS.md and verified state supersede historical observations. The digest deliberately
+   omits private records and is not a complete transcript. Keep original references read-only.
 3. `CONTRIBUTING.md` for where code goes and the rules for a tool.
 4. `docs/FILA.md`: Codex's task queue, kept by Claude. When Vitor says "faça as tarefas
    de docs/FILA.md", follow the rules at the top of that file.
