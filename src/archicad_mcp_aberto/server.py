@@ -34,6 +34,7 @@ from archicad_mcp_aberto.tools import (
     ifc,
     keynotes,
     level_dimensions,
+    lighting_command_audit,
     locks,
     mep_creation,
     model_tasks,
@@ -111,10 +112,12 @@ Archicad MCP (read tools and safe wall and slab creation).
   identifier, including multi-letter codes and parallel/intermediate controls.
   Preserve groups across rooms/product types; use an explicit old-group to new-code
   map, never just strip old zone prefixes. Circuits and product IDs stay separate.
-  Keep circuit data when fixing rendered labels (e.g. circuit 10 + command AA).
-  Centralized panels are project-specific; verify visible slots, actual control
-  correspondence, read-back and MCP images. Automatic recoding/auditing remains
-  unimplemented; this instruction does not prove application in any model.
+  The ACTUAL command label must contain ONLY uppercase letters: no circuit, zone
+  or room prefix (never 01-A, 01A or 10-AA). Keep circuit data separately and fix
+  GDL/representation, never erase the circuit. Use audit_lighting_commands on actual
+  read-back and drawn-text evidence; missing evidence is not visual approval.
+  Centralized panels are project-specific; verify visible slots and correspondence.
+  The supplied-record auditor does not read/render/change Archicad or recode models.
 - Hydrosanitary dimensions: follow docs/HYDROSANITARY_DIMENSIONS.md. Position the
   first line exactly 0.50 m perpendicular from the identified facing native contour
   hotspot of the current 2D symbol, never the origin, text box or all-hotspot extrema.
@@ -285,6 +288,24 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         Errors are reported per item. Save the project first on Archicad 29: some
         builds have crashed on large property reads."""
         return await read.get_properties(client_of(ctx), element_guids, property_guids, port)
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def audit_lighting_commands(
+        records: list[lighting_command_audit.CommandRecord],
+        group_order: list[str] | None = None,
+        complete_scope: bool = False,
+    ) -> dict:
+        """Audit supplied fixture/key/panel-slot command AND drawn-text evidence.
+
+        Only A...Z, AA...AZ, BA... are allowed, without circuit/zone/room prefixes.
+        Each record has element_guid, group_id, role, command, optional key_id,
+        drawn_text, circuit and product_id. Read actual data and inspect MCP images
+        before supplying drawn_text; this tool does not read Archicad or perform OCR.
+        Optional group_order lists actual groups in their agreed continuous order.
+        Missing rendering/order/scope evidence remains needs_review. No model edits
+        or certification of the actual project/rendered plan are performed.
+        """
+        return lighting_command_audit.audit_lighting_commands(records, group_order, complete_scope)
 
     @mcp.tool(annotations=READ_ONLY)
     async def get_favorite_metadata(

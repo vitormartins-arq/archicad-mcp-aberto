@@ -104,8 +104,11 @@ This supersedes numeric-zone prefixes. All fixtures and individual control keys
 of the same group share the SAME full identifier, including multi-letter values
 and parallel/intermediate controls. Preserve real groups; migrate through an
 explicit group map, never by simply stripping old zone prefixes. Circuit numbers
-and product type IDs remain separate. Inspect data and rendered labels without
-clearing circuits to fix formatting. Centralized panels are project-specific.
+and product type IDs remain separate. The actual acendimento/command label contains ONLY letters, never a circuit,
+zone or room prefix. Inspect the real drawing; changing sComando alone is not
+enough when GDL still concatenates the circuit. Preserve circuit fields and fix
+the representation. Use audit_lighting_commands for supplied data/text evidence;
+it does not extract the drawing or apply changes. Centralized panels are project-specific.
 Require read-back and MCP visual QA. The current dimension planner does not
 implement this recoding/audit. Do not edit client projects to register the rule.
 

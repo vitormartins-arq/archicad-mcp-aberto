@@ -1,5 +1,11 @@
 # Estado atual
 
+- **Alphabet-only drawn lighting commands / 1 December 2026:** actual command
+  labels must exclude circuit/zone/room prefixes, preserving circuit data separately.
+  Added read-only audit_lighting_commands for supplied group/key/drawn-text evidence;
+  no model reads/writes, OCR, GDL fixes or project certification. Missing evidence
+  stays needs_review. See LIGHTING_COMMAND_STANDARD.md for limitations.
+
 - **Lighting command rule changed / 1 December 2026:** continuous uppercase
   spreadsheet-style A...Z, AA...AZ, BA... now supersedes zone/group NN-A and
   per-zone restarts below. Fixtures and their keys share the full identifier;

@@ -7,8 +7,9 @@ Vitor changed the rule on 1 December 2026: use `A, B, C, ... Z, AA, AB, AC,
 numeric-zone-plus-letter convention and restarting letters by zone. Do not apply
 that earlier convention to new work or strip its prefixes without a group map.
 
-This is the documentation and agent-instruction standard. Automatic recoding and
-fixture-to-key auditing are not implemented by this change. No model application
+This is the documentation and agent-instruction standard. The read-only
+`audit_lighting_commands` validates supplied group/key/text evidence. Automatic
+model recoding and native rendered-text extraction are not implemented. No model application
 is implied by receiving or publishing the rule.
 
 ## Codes and their meanings
@@ -64,12 +65,14 @@ configuration. Do not assume every control assembly is one key per group.
 A correct command field does not prove an unambiguous rendered label. The WG
 chat reported LAB Luminotécnico 0.8.25 concatenating circuit, a hyphen and
 `sComando`. Under the current rule, circuit 10 with command AA could therefore
-draw 10-AA: that combined text is not the command's stored identifier.
+draw 10-AA: that is **non-conforming visual command text**, even when the
+stored command is correctly AA. Only alphabetic AA may appear as the command.
 
 Keep both fields intact. Never clear/replace the circuit to fix display formatting.
 Inspect the actual block/label and an MCP image; change representation only
-through supported authorized parameters or a coordinated GDL revision. Clearly
-identify circuit and command separately when both are drawn. Do not claim all
+through supported authorized parameters or a coordinated GDL revision. The actual acendimento label must contain **only uppercase alphabetic command
+text**, never numeric circuit/zone/room prefixes such as 01-A, 01A or 10-AA.
+Any circuit annotation is separate information, outside the command label. Do not claim all
 block versions render identically or that this documentation changes GDL.
 
 ## Required validation
@@ -97,6 +100,28 @@ across room boundaries, or fixture-to-individual-key/panel audits.
 
 A future read-only auditor/recoder needs actual group identities, fixture GUIDs,
 control/key GUID/parameter mappings, the agreed sequence order and the old→new
-mapping. Neither that algorithm nor live model validation is delivered here.
+mapping. Automatic model recoding and live model validation are not delivered here.
 No native APX/LAB Tools update is needed for this policy; reconnect Python MCP
 to load new agent instructions without restarting existing sessions mid-task.
+
+
+## Supplied-evidence auditor (implemented, offline tested)
+
+`audit_lighting_commands(records, group_order=None, complete_scope=False)` is a
+read-only MCP tool. Each record identifies `element_guid`, `group_id`, `role`
+(`fixture`, `control` or `panel_slot`), `command`, optional `key_id` for individual
+keys, actual `drawn_text`, and separate optional `circuit`/`product_id`.
+
+Use actual read-back and MCP image evidence. `drawn_text` is the specific command
+text, not an entire sheet or a product/circuit annotation. The tool does not extract
+or OCR that text and cannot prove that caller-supplied evidence matches the model.
+It rejects numeric/non-uppercase command or drawn text, mismatched fixture/key
+codes, independent groups sharing a code and sequence errors in the supplied
+agreed `group_order`. Parallel/intermediate repetitions and distinct product types
+inside one real group are valid. Complete-scope orphan groups fail.
+
+Missing drawn text/order/completeness returns `needs_review`, not visual approval.
+`conforms_supplied_records` refers only to the inputs: it is not certification of
+the project or its rendered plan. No writes/GDL/library reload happen. Existing
+dimension planners have not been turned into recoders by this addition. Reconnect
+Python MCP to discover the tool; do not restart active editing sessions mid-task.
