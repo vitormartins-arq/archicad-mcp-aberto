@@ -60,6 +60,76 @@ are not visible documentation. Verify every intended switching group/slot
 correspondence and rendered result, respecting the panel's actual capacity and
 configuration. Do not assume every control assembly is one key per group.
 
+## Independent data and visibility controls
+
+Use self-explanatory UI captions for three independent meanings (these are the
+desired captions, not invented mappings to existing GDL parameters):
+
+| UI meaning | Example | Meaning |
+| --- | --- | --- |
+| Código da luminária (tipo/modelo) | L03 | Product/type identifier |
+| Comando / interruptor (acendimento) | AA | Continuous alphabetic switching group |
+| Circuito / disjuntor (alimentação) | 10 | Independent electrical supply information |
+
+Provide independent show/hide controls for each. Hiding any label must NOT clear
+or rewrite its underlying data, groups or relationships. The default switching
+label is alphabetic only. Circuit text may optionally be shown when requested,
+as a **separate annotation**, never concatenated as 9-L pretending to be the
+command. Do not invent a new default for product-code visibility: preserve the
+existing approved choice until the library contract specifies it.
+
+The same alphabetic command is used on the luminaires, local keys,
+parallel/intermediate controls and any project-specific centralized panel.
+
+### View/MVO versus element precedence
+
+The library must document its actual mode/override contract. Desired behavior:
+in element-controlled mode, resolve each of the three visibility choices from
+the element; in view/MVO-controlled mode, resolve them from the active view/MVO
+settings. An element override only takes precedence when an explicit supported
+override is enabled and documented. Do not assume a hidden element text can be
+made visible by any unrelated toggle or that all three flags share one control.
+
+Inspect real parameters, including any iTextosPorVista mode, before mapping enum
+values or asserting which control currently wins. The exact precedence of the
+existing GDL versions is not proved by this document. Switching views/modes must
+change presentation only, preserve data and restore the user's original context.
+
+### Required GDL acceptance matrix (not yet run here)
+
+Test all eight independent element visibility combinations, then repeat under
+each supported view/MVO mode and explicit override, reading actual control values:
+
+| Show code | Show command | Show circuit | Expected separate visible fields |
+| --- | --- | --- | --- |
+| off | off | off | none |
+| off | off | on | circuit only |
+| off | on | off | alphabetic command only |
+| off | on | on | command and separate circuit |
+| on | off | off | product code only |
+| on | off | on | product code and separate circuit |
+| on | on | off | product code and command |
+| on | on | on | three separate fields |
+
+For every case verify unchanged data/relationships before and after, actual drawn
+texts by MCP image, multi-letter AA, centralized/local/parallel/intermediate
+correspondence, and view switching/save-reopen behavior. Existing supplied-record
+auditing checks command/code evidence only; it does not implement GDL visibility,
+resolve MVO precedence or certify this eight-case matrix. In particular, a missing
+drawn_text remains needs_review: it cannot infer intentionally hidden versus
+uninspected text from the current input schema.
+
+### Reported Formosa state, not a fresh inspection
+
+The project chat reports the Formosa data saved and verified: 347 luminaires,
+44 groups A through AR, matching 44 panel slots, preserved circuits and no orphan
+or duplicate group mappings. Its remaining issue is the 0.8.25 presentation
+concatenating circuit/command (for example 9-J). Do not describe that as incorrect
+IDs or renumber the approved groups again. This is a project-chat handoff,
+not independent model verification by this development task. GDL/UI correction
+belongs to the Blocos LAB chat, coordinated with Template and integrated delivery.
+Do not claim the GDL is ready before actual rendering/combination tests.
+
 ## Stored fields versus rendered labels
 
 A correct command field does not prove an unambiguous rendered label. The WG

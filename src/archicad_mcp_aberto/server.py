@@ -117,6 +117,12 @@ Archicad MCP (read tools and safe wall and slab creation).
   GDL/representation, never erase the circuit. Use audit_lighting_commands on actual
   read-back and drawn-text evidence; missing evidence is not visual approval.
   Centralized panels are project-specific; verify visible slots and correspondence.
+  Product code (e.g. L03), command (AA) and circuit/disjuntor are independent data
+  with independent visibility controls. Hiding preserves data. Optional circuit text
+  must be a separate annotation, never concatenated into the command. Verify actual
+  element/view/MVO precedence and all eight visibility combinations; documentation
+  is not proof of GDL implementation or live acceptance. Do not renumber already
+  correct groups to repair a presentation-only problem.
   The supplied-record auditor does not read/render/change Archicad or recode models.
 - Hydrosanitary dimensions: follow docs/HYDROSANITARY_DIMENSIONS.md. Position the
   first line exactly 0.50 m perpendicular from the identified facing native contour

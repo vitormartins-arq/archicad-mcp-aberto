@@ -1,5 +1,12 @@
 # Estado atual
 
+- **Independent lighting data/visibility / 1 December 2026:** documented separate
+  product code, alphabetic command and electrical circuit UI meanings/visibility;
+  hidden labels retain data, optional circuit annotations stay separate. Added
+  desired mode/override precedence and eight-case GDL/view-MVO acceptance matrix.
+  Matrix/GDL behavior is NOT live-tested/implemented by this policy update. Formosa
+  project-reported correct data must not be renumbered for a presentation-only bug.
+
 - **Alphabet-only drawn lighting commands / 1 December 2026:** actual command
   labels must exclude circuit/zone/room prefixes, preserving circuit data separately.
   Added read-only audit_lighting_commands for supplied group/key/drawn-text evidence;

@@ -109,6 +109,10 @@ zone or room prefix. Inspect the real drawing; changing sComando alone is not
 enough when GDL still concatenates the circuit. Preserve circuit fields and fix
 the representation. Use audit_lighting_commands for supplied data/text evidence;
 it does not extract the drawing or apply changes. Centralized panels are project-specific.
+Use independent code/command/circuit visibility controls; hiding must preserve
+data. Optional circuit text is a separate annotation, never part of the command.
+Verify/document real element-versus-view/MVO precedence and all eight combinations;
+do not claim existing GDL supports them before inspection and live proof.
 Require read-back and MCP visual QA. The current dimension planner does not
 implement this recoding/audit. Do not edit client projects to register the rule.
 
