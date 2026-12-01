@@ -1,5 +1,11 @@
 # Estado atual
 
+- **Popup recovery policy / 1 December 2026:** server instructions and AGENTS now
+  require inspecting blocking dialogs, using supported MCP actions when available
+  and Computer Use only for modal recovery otherwise, followed by receipt/read-back
+  reconciliation before retries. See POPUP_RECOVERY.md. No generic native dialog
+  controller added; no live UI or customer-model validation performed.
+
 - **Attribute replacement investigation / 26 November 2026:** installed Tapir
   does not register DeleteAndReplaceAttributes in the disposable test instance.
   SDK Delete leaves missing references; replacement notifications are not an

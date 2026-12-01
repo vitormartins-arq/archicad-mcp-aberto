@@ -79,6 +79,15 @@ for all of Vitor's projects (blocks, add-ons, MCPs).
   needs a Graphisoft-issued MDID.
 - Never delete files on Vitor's computer.
 
+## Blocking dialogs and recovery
+
+Follow `docs/POPUP_RECOVERY.md`. Busy/4001 and timeouts do not prove a hang,
+missing add-on or open dialog. Inspect the explicit target first. Use a supported
+MCP dialog action when available; otherwise Computer Use is the fallback only for
+the blocking dialog, followed by a return to MCP. Preserve active user work and
+reconcile unknown writes before any retry. This policy does not implement a generic
+native popup-clicking tool or authorize accepting unrelated decisions.
+
 ## AVAC documentation
 
 Follow `docs/AVAC_DOCUMENTATION_STANDARD.md` for AVAC IDs and labels: associative
