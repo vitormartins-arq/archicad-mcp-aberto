@@ -75,6 +75,43 @@ async def finish(c, token):
     return await tasks.finish_model_task(c, token, 19723, False, preview["confirmation_token"])
 
 
+@pytest.mark.parametrize("existing_archive", [False, True])
+@pytest.mark.parametrize("legacy_folder", [False, True])
+async def test_checkpoint_and_finish_use_exact_archive_folder(
+    native_task, existing_archive, legacy_folder
+):
+    root = native_task["source"].parent
+    archive = root / "00 - Anteriores"
+    legacy = root / "Anteriores"
+    if existing_archive:
+        archive.mkdir()
+        (archive / "unrelated.pln").write_bytes(b"PRESERVE")
+    if legacy_folder:
+        legacy.mkdir()
+        (legacy / "Working_backup_legacy.pln").write_bytes(b"LEGACY_PRESERVE")
+    async with client() as c:
+        preview = await tasks.begin_model_task(c, 19723)
+        assert archive.exists() is existing_archive  # preview creates no folder
+        item = preview["items"][0]
+        for key in ("disk_backup", "model_backup"):
+            assert Path(item[key]).parent == archive
+        ready = await tasks.begin_model_task(
+            c, 19723, False, preview["confirmation_token"]
+        )
+        assert ready["status"] == "verified"
+        assert Path(ready["items"][0]["backup"]["path"]).parent == archive
+        native_task["pending"] = b"AUTHORIZED_EDIT"
+        result = await finish(c, ready["task_token"])
+        assert result["status"] == "verified"
+    assert archive.is_dir()
+    assert legacy.exists() is legacy_folder
+    if legacy_folder:
+        assert (legacy / "Working_backup_legacy.pln").read_bytes() == b"LEGACY_PRESERVE"
+        assert len(list(legacy.iterdir())) == 1
+    if existing_archive:
+        assert (archive / "unrelated.pln").read_bytes() == b"PRESERVE"
+
+
 async def test_checkpoint_includes_unsaved_state_and_saves_result_in_same_file(native_task):
     state = native_task
     async with client() as c:

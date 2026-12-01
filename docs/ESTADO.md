@@ -1,5 +1,11 @@
 # Estado atual
 
+- **Backup folder audit / 1 December 2026:** historical receipt 522f5caf confirms
+  the two November 13 WG backups came from begin_model_task using Anteriores.
+  Current main/runtime share the corrected 00 - Anteriores constant. Added four
+  checkpoint/finish regression cases for correct/legacy folder coexistence;
+  42 offline save/task tests passed. See BACKUP_FOLDER_AUDIT.md. No PLN changes.
+
 - **Hydrosanitary placement standard / 1 December 2026:** recorded Vitor's manual
   reference: exactly 0.50 m perpendicular clearance from the facing semantic native
   symbol-contour hotspot, with AF/AF+RAF observed fixtures and future acceptance
