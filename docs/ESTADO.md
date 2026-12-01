@@ -1,5 +1,12 @@
 # Estado atual
 
+- **Favorite metadata candidate / 1 December 2026:** get_favorite_metadata and
+  edit_favorite_metadata expose exact existing Wall favorite layer/classification/
+  optional structural-function patches. Native R43 required; no temporary element.
+  Native validation, preview/token, verified checkpoint, read-back and same-path save.
+  12 focused offline tests passed; native AC30 build passed. Disposable live test
+  pending coordinated candidate loading. Do not use REV68 as a test project.
+
 - **Surface folder parser / 1 December 2026:** fixed GetAttributeFolderStructure
   members to unwrap `attribute.attributeId.guid`, matching the real AC30 response
   reported by the Rose chat. Invalid rows/IDs/subfolder wrappers and duplicate

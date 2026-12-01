@@ -28,6 +28,7 @@ from archicad_mcp_aberto.tools import (
     favorites,
     floor_backgrounds,
     gateway,
+    favorite_metadata,
     groups,
     hotlinks,
     ifc,
@@ -273,6 +274,32 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         Errors are reported per item. Save the project first on Archicad 29: some
         builds have crashed on large property reads."""
         return await read.get_properties(client_of(ctx), element_guids, property_guids, port)
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def get_favorite_metadata(
+        ctx: Context, name: str, element_type: str = "Wall", port: int | None = None
+    ) -> dict:
+        """Read one existing Wall favorite's layer, classifications and structural role."""
+        return await favorite_metadata.get_favorite_metadata(
+            client_of(ctx), name, element_type, port
+        )
+
+    @mcp.tool(annotations=WRITE)
+    async def edit_favorite_metadata(
+        ctx: Context,
+        request: favorite_metadata.FavoritePatch,
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Patch layer/classification/optional structural function of an existing Wall favorite.
+
+        Native masked change; preview/token, verified PLN backup and independent read-back.
+        No temporary element or cached profile source. Requires matching companion candidate.
+        """
+        return await favorite_metadata.edit_favorite_metadata(
+            client_of(ctx), request, port, dry_run, confirmation_token
+        )
 
     @mcp.tool(annotations=READ_ONLY)
     async def get_suspend_groups(ctx: Context, port: int | None = None) -> dict:
