@@ -1,5 +1,11 @@
 # Estado atual
 
+- **Hydrosanitary placement standard / 1 December 2026:** recorded Vitor's manual
+  reference: exactly 0.50 m perpendicular clearance from the facing semantic native
+  symbol-contour hotspot, with AF/AF+RAF observed fixtures and future acceptance
+  cases. See HYDROSANITARY_DIMENSIONS.md. Policy only; no hydro planner/auditor
+  implementation or live validation, and no WG queries/writes performed here.
+
 - **Popup recovery policy / 1 December 2026:** server instructions and AGENTS now
   require inspecting blocking dialogs, using supported MCP actions when available
   and Computer Use only for modal recovery otherwise, followed by receipt/read-back

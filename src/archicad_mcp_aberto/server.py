@@ -103,6 +103,14 @@ Archicad MCP (read tools and safe wall and slab creation).
 - With several instances open, ask the user which project to use and pass its port.
   Never pick the first one. Ports are not permanent identities.
 - Lengths are in meters and angles in radians (SI), whatever the project display units.
+- Hydrosanitary dimensions: follow docs/HYDROSANITARY_DIMENSIONS.md. Position the
+  first line exactly 0.50 m perpendicular from the identified facing native contour
+  hotspot of the current 2D symbol, never the origin, text box or all-hotspot extrema.
+  Resolve configuration/scale/rotation/reflection; no universal hotspot index.
+  Record contour identity, side/normal and verify actual clearance plus an MCP image.
+  This placement reference does not replace the physical measurement witness.
+  Additional parallel-line spacing is separate; do not certify 0.70 m as 0.50 m.
+  Policy/fixtures are documented; an automated hydro planner/auditor is not validated.
 - AVAC labels: follow docs/AVAC_DOCUMENTATION_STANDARD.md. Use associative automatic IDs
   as TYPE identifiers: equal classification/model/specification/dimensions share the SAME
   repeated ID and schedules aggregate quantity. Never renumber identical units by instance;

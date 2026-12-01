@@ -88,6 +88,14 @@ the blocking dialog, followed by a return to MCP. Preserve active user work and
 reconcile unknown writes before any retry. This policy does not implement a generic
 native popup-clicking tool or authorize accepting unrelated decisions.
 
+## Hydrosanitary dimension placement
+
+Follow `docs/HYDROSANITARY_DIMENSIONS.md`: first-line perpendicular clearance is
+exactly 0.50 m from the identified facing end of the current 2D symbol, using its
+native contour hotspot. Never use insertion origin, text bounding boxes or global
+hotspot extrema. Indices are configuration-specific; verify geometry and MCP images.
+The user-corrected WG is a reference, not a development test project.
+
 ## AVAC documentation
 
 Follow `docs/AVAC_DOCUMENTATION_STANDARD.md` for AVAC IDs and labels: associative
