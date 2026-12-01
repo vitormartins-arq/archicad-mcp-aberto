@@ -1,4 +1,4 @@
-"""Source-derived official move shape, not a live Archicad capture."""
+"""Surface safety tests, including the folder wrapper reported from real AC30."""
 
 from copy import deepcopy
 from types import SimpleNamespace
@@ -189,10 +189,99 @@ def test_folder_guid_and_membership_preserved():
         {
             "attributeFolderId": {"guid": FOLDER},
             "name": "Folder",
-            "attributes": [{"attributeId": {"guid": SURFACE}}],
+            "attributes": [{"attribute": {"attributeId": {"guid": SURFACE}, "name": "Stone"}}],
         }
     )
     assert tree[FOLDER]["attributes"] == [SURFACE]
+
+
+def official_folder():
+    # Shape reported by API.GetAttributeFolderStructure on AC30 BRA/Tapir1.7.3.
+    return {
+        "attributeFolderId": {"guid": FOLDER},
+        "name": "Root",
+        "attributes": [],
+        "subfolders": [
+            {
+                "attributeFolder": {
+                    "attributeFolderId": {"guid": "02AE6C7D-FC9A-4951-BA2E-F3CD35B50666"},
+                    "name": "00 - SUPERFÍCIES COMPUTÁVEIS",
+                    "attributes": [
+                        {"attribute": {"attributeId": {"guid": SURFACE.lower()}, "name": "Stone"}}
+                    ],
+                    "subfolders": [],
+                }
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"attributeId": {"guid": SURFACE}},
+        {"attribute": {}},
+        {"attribute": {"attributeId": {"guid": "invalid"}}},
+        {"attribute": {"attributeId": {"guid": "00000000-0000-0000-0000-000000000000"}}},
+        {"attribute": None},
+        None,
+    ],
+)
+def test_folder_rejects_malformed_members_instead_of_skipping(bad):
+    raw = official_folder()
+    raw["attributes"] = [bad]
+    with pytest.raises(ValueError, match="Malformed official"):
+        sm.folder_tree(raw)
+
+
+async def test_real_wrapped_folder_preview_rename_and_move(monkeypatch, tmp_path):
+    target = "02AE6C7D-FC9A-4951-BA2E-F3CD35B50666"
+    raw = official_folder()
+    original = deepcopy(raw)
+    before = deepcopy(BEFORE)
+    source = tmp_path / "Working.pln"
+    source.write_bytes(b"OFFLINE")
+    context = {**CONTEXT, "projectPath": str(source)}
+    monkeypatch.setattr(sm.model_tasks, "_settled_context", AsyncMock(return_value=context))
+    monkeypatch.setattr(sm, "details", AsyncMock(return_value={SURFACE: before}))
+    monkeypatch.setattr(sm.drafting, "_attributes", AsyncMock(return_value=[deepcopy(BEFORE)]))
+    backup = AsyncMock()
+    monkeypatch.setattr(sm.model_tasks, "begin_model_task", backup)
+
+    async def command(port, name, parameters=None, **kwargs):
+        assert port == 19723
+        if name == "GetProductInfo":
+            return {"version": 30, "buildNumber": 3001, "languageCode": "BRA"}
+        if name == "GetAttributeFolderStructure":
+            assert parameters == {"attributeType": "Surface"}
+            return {"attributeFolder": deepcopy(raw)}
+        assert name == "IsAddOnCommandAvailable"
+        return {"available": True}
+
+    c = SimpleNamespace(session_id=uuid4(), command=AsyncMock(side_effect=command))
+
+    # WeakKeyDictionary requires a hashable object.
+    class Client:
+        session_id = c.session_id
+        probe_timeout = 1
+        command = c.command
+
+    client = Client()
+    for operation in ("rename", "move"):
+        preview = await sm.manage_surfaces(
+            client,
+            operation,
+            [{"guid": SURFACE, "new_name": "Rock"}],
+            target_folder_guid=target,
+            port=19723,
+        )
+        assert preview["items"][0]["status"] == "ready"
+        assert preview["items"][0]["before"] == BEFORE
+        assert preview["folders"][target]["attributes"] == [SURFACE]
+        assert preview["folders"][target]["parent"] == FOLDER
+        assert preview["confirmation_token"]
+    assert raw == original and before == BEFORE
+    backup.assert_not_awaited()
 
 
 async def test_no_use_found_never_authorizes_deletion(monkeypatch):

@@ -1,5 +1,12 @@
 # Estado atual
 
+- **Surface folder parser / 1 December 2026:** fixed GetAttributeFolderStructure
+  members to unwrap `attribute.attributeId.guid`, matching the real AC30 response
+  reported by the Rose chat. Invalid rows/IDs/subfolder wrappers and duplicate
+  folder GUIDs fail closed. Rename/move previews tested against the nested raw
+  shape; 39 focused offline tests and Ruff passed. No Rose queries/writes or
+  Computer Use performed. Reconnect Python MCP to load; no APX update required.
+
 - **Backup folder audit / 1 December 2026:** historical receipt 522f5caf confirms
   the two November 13 WG backups came from begin_model_task using Anteriores.
   Current main/runtime share the corrected 00 - Anteriores constant. Added four

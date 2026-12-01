@@ -50,16 +50,28 @@ def guid(value):
 
 def folder_tree(node, parent=None):
     """Keep official folder GUIDs and membership, including the root."""
-    key = guid(node["attributeFolderId"]["guid"])
-    result = {
-        key: {
-            "name": node["name"],
-            "parent": parent,
-            "attributes": [guid(row["attributeId"]["guid"]) for row in node.get("attributes", [])],
-        }
-    }
-    for child in node.get("subfolders", []):
-        result.update(folder_tree(child["attributeFolder"], key))
+    try:
+        key = guid(node["attributeFolderId"]["guid"])
+        name = node["name"]
+        attributes = node.get("attributes", [])
+        children = node.get("subfolders", [])
+        if (
+            not isinstance(name, str)
+            or not isinstance(attributes, list)
+            or not isinstance(children, list)
+        ):
+            raise ValueError("Invalid folder fields.")
+        members = [guid(row["attribute"]["attributeId"]["guid"]) for row in attributes]
+    except (KeyError, TypeError, AttributeError, ValueError) as exc:
+        raise ValueError("Malformed official attribute folder or wrapped attribute GUID.") from exc
+    result = {key: {"name": name, "parent": parent, "attributes": members}}
+    for child in children:
+        if not isinstance(child, dict) or not isinstance(child.get("attributeFolder"), dict):
+            raise ValueError("Malformed official subfolder wrapper.")
+        subtree = folder_tree(child["attributeFolder"], key)
+        if result.keys() & subtree.keys():
+            raise ValueError("Duplicate attribute folder GUID.")
+        result.update(subtree)
     return result
 
 
