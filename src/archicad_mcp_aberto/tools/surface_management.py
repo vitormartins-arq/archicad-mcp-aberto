@@ -118,7 +118,7 @@ async def plan(client, operation, requests, target_folder, port):
     if operation not in {"rename", "move"}:
         raise ValueError("Operation must be rename or move.")
     if not 1 <= len(requests) <= 50:
-        raise ValueError("Provide 1–50 surface requests.")
+        raise ValueError("Provide 1â€“50 surface requests.")
     requests = [
         SurfaceRequest.model_validate(row).model_dump(exclude_none=True) for row in requests
     ]
@@ -167,6 +167,33 @@ async def plan(client, operation, requests, target_folder, port):
         else:
             item["target_folder_guid"] = destination
         items.append(item)
+    if operation == "rename":
+        native = await client.own_addon(
+            port,
+            "RenameAttributes",
+            {
+                "attributeType": "Surface",
+                "dryRun": True,
+                "renames": [{"guid": item["guid"], "newName": item["new_name"]} for item in items],
+            },
+        )
+        rows = native.get("results", [])
+        if native.get("dryRun") is not True or len(rows) != len(items):
+            raise ValueError("Incomplete native surface rename preflight.")
+        for item, row in zip(items, rows, strict=True):
+            if guid(row.get("guid", "")) != item["guid"] or row.get("ready") is not True:
+                raise ValueError("Native surface rename preflight refused.")
+            state = row.get("before")
+            if (
+                not isinstance(state, dict)
+                or guid(state.get("guid", "")) != item["guid"]
+                or state.get("name") != item["before"]["name"]
+                or type(state.get("index")) is not int
+                or state["index"] <= 0
+                or ("index" in item["before"] and state["index"] != item["before"]["index"])
+            ):
+                raise ValueError("Native and official surface identities disagree.")
+            item["native_state"] = state
     return {
         "operation": operation,
         "target": {"port": port, "project": context},
@@ -233,7 +260,15 @@ async def manage_surfaces(
                         "RenameAttributes",
                         {
                             "attributeType": "Surface",
-                            "renames": [{"guid": item["guid"], "newName": item["new_name"]}],
+                            "dryRun": False,
+                            "expectedContext": refreshed["target"]["project"],
+                            "renames": [
+                                {
+                                    "guid": item["guid"],
+                                    "newName": item["new_name"],
+                                    "expectedState": item["native_state"],
+                                }
+                            ],
                         },
                         timeout=write.write_timeout(),
                     )
@@ -259,6 +294,8 @@ async def manage_surfaces(
                 valid = after["name"] == expected_name and configuration(after) == configuration(
                     item["before"]
                 )
+                if operation == "rename":
+                    valid = valid and await folders(client, port) == current["folders"]
                 if operation == "move":
                     valid = (
                         valid
@@ -450,7 +487,7 @@ async def delete_unused_surfaces(client, surface_guids, port=None):
     """Return candidates and proof limitations. No delete command is dispatched."""
     wanted = {guid(value) for value in surface_guids}
     if not 1 <= len(wanted) <= 50:
-        raise ValueError("Provide 1–50 candidate surface GUIDs.")
+        raise ValueError("Provide 1â€“50 candidate surface GUIDs.")
     audit = await audit_surface_usage(client, port)
     known = {row["guid"] for row in audit["items"]}
     return {

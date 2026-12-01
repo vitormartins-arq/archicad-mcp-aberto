@@ -37,7 +37,7 @@ def setup(monkeypatch, tmp_path):
         return {
             "operation": operation,
             "target": {"port": 19723, "project": deepcopy(CONTEXT)},
-            "folders": {},
+            "folders": {FOLDER: {"attributes": [SURFACE]}},
             "file": {"size": 1},
             "items": [
                 {
@@ -46,7 +46,10 @@ def setup(monkeypatch, tmp_path):
                     "status": "ready",
                     "before": deepcopy(BEFORE),
                     **(
-                        {"new_name": "Rock"}
+                        {
+                            "new_name": "Rock",
+                            "native_state": {"guid": SURFACE, "name": "Stone", "index": 7},
+                        }
                         if operation == "rename"
                         else {"target_folder_guid": FOLDER}
                     ),
@@ -265,6 +268,18 @@ async def test_real_wrapped_folder_preview_rename_and_move(monkeypatch, tmp_path
         session_id = c.session_id
         probe_timeout = 1
         command = c.command
+        own_addon = AsyncMock(
+            return_value={
+                "dryRun": True,
+                "results": [
+                    {
+                        "guid": SURFACE,
+                        "ready": True,
+                        "before": {"guid": SURFACE, "name": "Stone", "index": 7},
+                    }
+                ],
+            }
+        )
 
     client = Client()
     for operation in ("rename", "move"):
@@ -370,3 +385,23 @@ async def test_surface_tools_refuse_ambiguous_target(name, explicit_none, second
             await getattr(sm, name)(connection, **arguments)
     assert first.calls == second.calls == ["API.GetProductInfo"]
     assert first.tapir_calls == second.tapir_calls == []
+
+
+async def test_rename_dispatch_includes_native_snapshot_and_context(setup):
+    client, state, _, _ = setup
+    original = client.own_addon
+    client.own_addon = AsyncMock(side_effect=original)
+    _, result = await apply(client)
+    assert result["status"] == "verified"
+    params = client.own_addon.call_args.args[2]
+    assert params["dryRun"] is False
+    assert params["expectedContext"] == CONTEXT
+    assert params["renames"][0]["expectedState"] == {"guid": SURFACE, "name": "Stone", "index": 7}
+
+
+async def test_rename_changed_folder_refuses_save(setup, monkeypatch):
+    client, _, _, save = setup
+    monkeypatch.setattr(sm, "folders", AsyncMock(return_value={FOLDER: {"attributes": []}}))
+    _, result = await apply(client)
+    assert result["items"][0]["status"] == "verification_failed"
+    save.assert_not_awaited()
