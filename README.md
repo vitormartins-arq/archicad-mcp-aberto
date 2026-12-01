@@ -1032,3 +1032,7 @@ User-facing files are generated from `distribution.json`: name plus material rev
 See [the distribution contract](docs/DISTRIBUTION.md) for packaging, immutable revisions,
 Archicad-major folders and the separate Main/test Drive delivery. R03 is proposed;
 existing R01/R02 files are unchanged.
+
+Lighting switching codes and local-key labels follow the approved
+[LAB lighting command standard](docs/LIGHTING_COMMAND_STANDARD.md). This is an
+agent/documentation policy; automatic switching-code auditing is not implemented.

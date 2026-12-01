@@ -104,6 +104,16 @@ Archicad MCP (read tools and safe wall and slab creation).
 - With several instances open, ask the user which project to use and pass its port.
   Never pick the first one. Ports are not permanent identities.
 - Lengths are in meters and angles in radians (SI), whatever the project display units.
+- Lighting switching commands: follow docs/LIGHTING_COMMAND_STANDARD.md. Fixtures
+  use two-digit zone + uppercase group (01-A, 01-B, 02-A); restart letters per zone.
+  All fixtures switching together share the full code regardless of product type.
+  Local individual keys show only A/B/C, retaining unambiguous zone context;
+  parallel/intermediate controls repeat that zone/group correspondence. Keep
+  circuit numbers and product type IDs separate. Centralized panels are a specific
+  project choice and must distinguish zones. Preserve valid existing commands,
+  order groups by the room's organization/circulation, and verify fixture-to-key
+  or panel mappings plus zone/legend clarity by read-back and MCP images.
+  This is policy, not an implemented automatic switching-code auditor/recoder.
 - Hydrosanitary dimensions: follow docs/HYDROSANITARY_DIMENSIONS.md. Position the
   first line exactly 0.50 m perpendicular from the identified facing native contour
   hotspot of the current 2D symbol, never the origin, text box or all-hotspot extrema.

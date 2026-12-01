@@ -96,6 +96,18 @@ native contour hotspot. Never use insertion origin, text bounding boxes or globa
 hotspot extrema. Indices are configuration-specific; verify geometry and MCP images.
 The user-corrected WG is a reference, not a development test project.
 
+## Lighting switching commands
+
+Follow `docs/LIGHTING_COMMAND_STANDARD.md`: fixture commands are zone/group
+codes such as 01-A, 01-B, 02-A; restart letters per zone, preserve valid groups,
+and share the full code among all fixtures that switch together regardless of
+product type. Local individual switch keys show only A/B/C with unambiguous
+zone context. Parallel/intermediate controls repeat that correspondence.
+Circuit numbers and product type IDs are separate. Centralized panels are
+project-specific and must disambiguate zones. Require fixture-to-key/panel
+read-back and MCP visual QA; do not claim the current dimension planner recodes
+or audits switching commands. Do not edit client projects to register this rule.
+
 ## AVAC documentation
 
 Follow `docs/AVAC_DOCUMENTATION_STANDARD.md` for AVAC IDs and labels: associative

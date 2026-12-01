@@ -1,5 +1,12 @@
 # Estado atual
 
+- **Lighting command standard / 1 December 2026:** documented approved fixture
+  zone/group codes NN-A, key-only A/B/C with explicit zone context, repeated
+  parallel/intermediate controls and project-specific centralized panels.
+  See LIGHTING_COMMAND_STANDARD.md. Existing LAB lighting tools group dimensions
+  by room/command but do not recode or audit fixture-to-key mappings. Agent
+  instructions updated; no model edits or live/algorithm validation claimed.
+
 - **Favorite metadata candidate / 1 December 2026:** get_favorite_metadata and
   edit_favorite_metadata expose exact existing Wall favorite layer/classification/
   optional structural-function patches. Native R43 required; no temporary element.
