@@ -405,3 +405,20 @@ async def test_rename_changed_folder_refuses_save(setup, monkeypatch):
     _, result = await apply(client)
     assert result["items"][0]["status"] == "verification_failed"
     save.assert_not_awaited()
+
+
+def test_folder_membership_is_independent_of_display_order():
+    first = official_folder()
+    member = first["subfolders"][0]["attributeFolder"]["attributes"]
+    member.append({"attribute": {"attributeId": {"guid": FOLDER}, "name": "Second"}})
+    second = deepcopy(first)
+    second["subfolders"][0]["attributeFolder"]["attributes"].reverse()
+    assert sm.folder_tree(first) == sm.folder_tree(second)
+
+
+def test_duplicate_surface_membership_is_refused():
+    node = official_folder()
+    member = node["subfolders"][0]["attributeFolder"]["attributes"]
+    member.append(deepcopy(member[0]))
+    with pytest.raises(ValueError, match="Malformed official"):
+        sm.folder_tree(node)

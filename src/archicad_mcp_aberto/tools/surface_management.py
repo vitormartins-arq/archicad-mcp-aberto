@@ -61,7 +61,9 @@ def folder_tree(node, parent=None):
             or not isinstance(children, list)
         ):
             raise ValueError("Invalid folder fields.")
-        members = [guid(row["attribute"]["attributeId"]["guid"]) for row in attributes]
+        members = sorted(guid(row["attribute"]["attributeId"]["guid"]) for row in attributes)
+        if len(members) != len(set(members)):
+            raise ValueError("Duplicate surface membership.")
     except (KeyError, TypeError, AttributeError, ValueError) as exc:
         raise ValueError("Malformed official attribute folder or wrapped attribute GUID.") from exc
     result = {key: {"name": name, "parent": parent, "attributes": members}}
