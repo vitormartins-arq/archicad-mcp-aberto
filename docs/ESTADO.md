@@ -1,5 +1,12 @@
 # Estado atual
 
+- **Surface rename runtime mismatch / 1 December 2026:** real receipt lacks native_state,
+  matching an old helper that omits the required dryRun field. Current source already
+  sends dryRun=false/context/snapshot. Added preview contract/PID provenance and
+  regression against the native R46 schema: 45 focused tests and Ruff passed.
+  No model calls/reconnection/retry or native binary changes. Active stale runtime
+  and live disposable acceptance remain pending; see SURFACE_RENAME_RUNTIME.md.
+
 - **Independent lighting data/visibility / 1 December 2026:** documented separate
   product code, alphabetic command and electrical circuit UI meanings/visibility;
   hidden labels retain data, optional circuit annotations stay separate. Added

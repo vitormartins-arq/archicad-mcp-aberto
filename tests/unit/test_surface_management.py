@@ -1,14 +1,22 @@
 """Surface safety tests, including the folder wrapper reported from real AC30."""
 
+import json
 from copy import deepcopy
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
+from jsonschema import Draft7Validator
 
 from archicad_mcp_aberto.connection import ArchicadError
 from archicad_mcp_aberto.tools import surface_management as sm
+
+# Contract copied from the native R46 input schema, not inferred from the helper.
+RENAME_SCHEMA = json.loads(
+    (Path(__file__).parents[1] / "fixtures/rename_attributes_r46_input_schema.json").read_text()
+)
 
 pytestmark = pytest.mark.anyio
 SURFACE = "10000000-0000-4000-8000-000000000001"
@@ -81,6 +89,12 @@ def setup(monkeypatch, tmp_path):
         session_id = uuid4()
 
         async def own_addon(self, port, name, parameters, **kwargs):
+            assert name == "RenameAttributes"
+            Draft7Validator(RENAME_SCHEMA).validate(parameters)
+            assert parameters["expectedContext"] == state["context"]
+            assert parameters["renames"][0]["expectedState"] == {
+                "guid": SURFACE, "name": "Stone", "index": 7
+            }
             state["after"]["name"] = parameters["renames"][0]["newName"]
             return {"results": [{"guid": SURFACE, "success": True}]}
 
@@ -295,6 +309,12 @@ async def test_real_wrapped_folder_preview_rename_and_move(monkeypatch, tmp_path
         assert preview["folders"][target]["attributes"] == [SURFACE]
         assert preview["folders"][target]["parent"] == FOLDER
         assert preview["confirmation_token"]
+        if operation == "rename":
+            assert preview["rename_contract"] == "native-surface-state-v1"
+            assert type(preview["runtime_process_id"]) is int
+            assert preview["runtime_process_id"] > 0
+            Draft7Validator(RENAME_SCHEMA).validate(client.own_addon.call_args.args[2])
+            assert preview["items"][0]["native_state"]["index"] == 7
     assert raw == original and before == BEFORE
     backup.assert_not_awaited()
 
@@ -422,3 +442,21 @@ def test_duplicate_surface_membership_is_refused():
     member.append(deepcopy(member[0]))
     with pytest.raises(ValueError, match="Malformed official"):
         sm.folder_tree(node)
+
+
+def test_old_rename_payload_reproduces_required_root_error():
+    legacy = {"attributeType": "Surface", "renames": [{"guid": SURFACE, "newName": "Rock"}]}
+    errors = list(Draft7Validator(RENAME_SCHEMA).iter_errors(legacy))
+    assert len(errors) == 1
+    assert errors[0].validator == "required"
+    assert list(errors[0].absolute_path) == []
+    assert "dryRun" in errors[0].message
+
+
+def test_false_dry_run_is_present_and_valid_in_native_contract():
+    current = {
+        "attributeType": "Surface", "dryRun": False, "expectedContext": CONTEXT,
+        "renames": [{"guid": SURFACE, "newName": "Rock",
+                     "expectedState": {"guid": SURFACE, "name": "Stone", "index": 7}}],
+    }
+    assert list(Draft7Validator(RENAME_SCHEMA).iter_errors(current)) == []

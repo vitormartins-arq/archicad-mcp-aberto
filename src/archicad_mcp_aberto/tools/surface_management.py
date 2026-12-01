@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -198,6 +199,11 @@ async def plan(client, operation, requests, target_folder, port):
             item["native_state"] = state
     return {
         "operation": operation,
+        **(
+            {"rename_contract": "native-surface-state-v1", "runtime_process_id": os.getpid()}
+            if operation == "rename"
+            else {}
+        ),
         "target": {"port": port, "project": context},
         "items": items,
         "folders": tree,

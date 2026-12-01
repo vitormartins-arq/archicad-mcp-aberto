@@ -135,3 +135,14 @@ in `distribution.json` when published material changes; generate names with
 `tools/distribution.py`. Preserve old revisions and keep Main/test and Archicad majors
 separate. Deliver verified APX and corresponding source copies to the authorized Drive
 folder; never include credentials, venv or a working clone. Do not modify LAB Blocos.
+
+
+## Surface rename runtime readiness
+
+Before applying a surface rename, follow docs/SURFACE_RENAME_RUNTIME.md. A fresh
+preview must include rename_contract=native-surface-state-v1, runtime_process_id
+and native_state for each row. A ready preview without that provenance can come
+from a stale Python runtime and must not be applied. Files updated on disk do not
+prove a running MCP process reloaded them. Reconnect only in a coordinated idle
+window, then discard old tokens and prepare again; never bypass schema/context/state
+checks or turn a prior unknown receipt into success.
