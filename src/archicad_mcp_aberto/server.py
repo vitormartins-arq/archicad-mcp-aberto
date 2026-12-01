@@ -117,8 +117,17 @@ Archicad MCP (read tools and safe wall and slab creation).
   keep text outside the equipment, rotating the label about its edge midpoint if needed.
   A Symbol's guide direction is not its rendered text angle; verify the actual image.
   do not claim a translated coordinate proves persistent Symbol hotspot binding.
-- "busy" (error 4001) means Archicad is in user input. Ask the user to finish, then retry.
-  It does not mean an add-on is missing.
+- "busy" (error 4001) means an interaction is active, not proof of a hang or missing
+  add-on. Follow docs/POPUP_RECOVERY.md: inspect the explicit target for a blocking
+  dialog before asking the user. Prefer a supported MCP dialog action; if unavailable
+  or the modal blocks the API, use Computer Use only to inspect/resolve that dialog,
+  then return to MCP. Never steal an active user command or click an unknown prompt.
+  For the locked-layer prompt, cancel the pending command and use MCP preflight to
+  read the exact layer; unlock only when authorized for the task, preserving/restoring
+  its prior state. Do not unlock every layer or choose an arbitrary replacement layer.
+  After recovery recheck project/session, receipts and affected elements: unknown writes
+  must be reconciled before a new preview, never blindly replayed. Ask the user only
+  for an actual decision, missing UI access, or manual takeover/coordination.
 - Tools that say "requires Tapir" need the free Tapir add-on loaded (see tapir_status).
 - Wall and slab writes dry-run by default. Show the plan to the user before applying, then
   repeat the same inputs with dry_run=false, the explicit port and confirmation_token.
