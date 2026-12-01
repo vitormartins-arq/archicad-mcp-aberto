@@ -98,15 +98,16 @@ The user-corrected WG is a reference, not a development test project.
 
 ## Lighting switching commands
 
-Follow `docs/LIGHTING_COMMAND_STANDARD.md`: fixture commands are zone/group
-codes such as 01-A, 01-B, 02-A; restart letters per zone, preserve valid groups,
-and share the full code among all fixtures that switch together regardless of
-product type. Local individual switch keys show only A/B/C with unambiguous
-zone context. Parallel/intermediate controls repeat that correspondence.
-Circuit numbers and product type IDs are separate. Centralized panels are
-project-specific and must disambiguate zones. Require fixture-to-key/panel
-read-back and MCP visual QA; do not claim the current dimension planner recodes
-or audits switching commands. Do not edit client projects to register this rule.
+Follow `docs/LIGHTING_COMMAND_STANDARD.md`: continuous uppercase spreadsheet-style
+sequence A...Z, AA...AZ, BA... across switching groups, never restarting per zone.
+This supersedes numeric-zone prefixes. All fixtures and individual control keys
+of the same group share the SAME full identifier, including multi-letter values
+and parallel/intermediate controls. Preserve real groups; migrate through an
+explicit group map, never by simply stripping old zone prefixes. Circuit numbers
+and product type IDs remain separate. Inspect data and rendered labels without
+clearing circuits to fix formatting. Centralized panels are project-specific.
+Require read-back and MCP visual QA. The current dimension planner does not
+implement this recoding/audit. Do not edit client projects to register the rule.
 
 ## AVAC documentation
 

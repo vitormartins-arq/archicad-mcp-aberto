@@ -1,11 +1,17 @@
 # Estado atual
 
+- **Lighting command rule changed / 1 December 2026:** continuous uppercase
+  spreadsheet-style A...Z, AA...AZ, BA... now supersedes zone/group NN-A and
+  per-zone restarts below. Fixtures and their keys share the full identifier;
+  preserve real groups and separate circuits. Documents/agent instructions only;
+  no automatic recoder or client-model application delivered.
+
 - **Lighting label clarification / 1 December 2026:** distinguish stored circuit
   and NN-A command from their block-specific rendered concatenation; never clear
   circuits to fix labels. Check visible centralized-panel slot counts separately
   from populated data. Documentation/instructions only; no project/GDL edits.
 
-- **Lighting command standard / 1 December 2026:** documented approved fixture
+- **Lighting command standard / 1 December 2026 (superseded):** documented approved fixture
   zone/group codes NN-A, key-only A/B/C with explicit zone context, repeated
   parallel/intermediate controls and project-specific centralized panels.
   See LIGHTING_COMMAND_STANDARD.md. Existing LAB lighting tools group dimensions
