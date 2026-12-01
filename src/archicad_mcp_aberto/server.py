@@ -113,6 +113,9 @@ Archicad MCP (read tools and safe wall and slab creation).
   project choice and must distinguish zones. Preserve valid existing commands,
   order groups by the room's organization/circulation, and verify fixture-to-key
   or panel mappings plus zone/legend clarity by read-back and MCP images.
+  Stored fields and rendered labels differ: if a block draws circuit + command
+  (e.g. 10-13-A), preserve both fields and fix the representation, never erase
+  the circuit or reinterpret it as the zone. Check actual visible panel slots.
   This is policy, not an implemented automatic switching-code auditor/recoder.
 - Hydrosanitary dimensions: follow docs/HYDROSANITARY_DIMENSIONS.md. Position the
   first line exactly 0.50 m perpendicular from the identified facing native contour

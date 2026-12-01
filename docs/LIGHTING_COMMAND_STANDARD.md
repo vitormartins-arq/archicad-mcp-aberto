@@ -37,6 +37,29 @@ to distinguish `01-A` from `02-A`; showing several unexplained `A` labels is
 ambiguous. This does not change the local-key convention or authorize replacing
 ordinary switches with a centralized panel in other projects.
 
+## Stored fields versus rendered labels
+
+A correct stored command does not prove that its rendered label is unambiguous.
+The WG project chat reported that LAB Luminotécnico 0.8.25 concatenates circuit,
+`-`, and `sComando`: circuit `10` with command `13-A` can draw `10-13-A`.
+This is a version-specific reported rendering example, not a new three-part
+switching-code standard or proof of every block version's behavior.
+
+Keep the circuit field and zone/group command separate and intact. Never erase,
+replace or reinterpret the circuit as the zone to fix that display. Inspect the
+actual block/label formatting and an MCP image; change the representation only
+through supported, authorized parameters or a coordinated GDL revision. A
+formatting fix must preserve the electrical data and the switching relationship.
+Explicitly identify the circuit and command in the legend if both are displayed.
+
+For project-specific centralized panels, inspect the number of visible positions
+as well as all stored slots: populated hidden slots are not visible documentation.
+Read back the complete zone/group code and real zone name in the panel context,
+verify a one-to-one mapping of switching groups to their intended panel slots,
+and inspect the rendered result. Do not change a panel's position count without
+checking its actual capacity/configuration. This does not mandate centralized
+panels or local-switch creation in other projects.
+
 ## Required workflow and acceptance
 
 Read the actual zones, existing groups, fixture commands and individual key
