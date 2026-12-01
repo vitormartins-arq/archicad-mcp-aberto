@@ -1,5 +1,11 @@
 # Estado atual
 
+- **External elevation creation / 1 December 2026:** not released in R61/R46.
+  Source inspection distinguishes existing Section creation and marker rename
+  from external Elevation creation. No confirmed runtime cause or live acceptance.
+  No WG writes; disposable project unavailable. See SECTION_ELEVATION_ACCEPTANCE.md.
+
+
 - **Surface rename runtime mismatch / 1 December 2026:** real receipt lacks native_state,
   matching an old helper that omits the required dryRun field. Current source already
   sends dryRun=false/context/snapshot. Added preview contract/PID provenance and
