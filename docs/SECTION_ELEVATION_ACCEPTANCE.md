@@ -87,3 +87,45 @@ section elements, parent/hotspot mappings and an MCP image. Compare to first UI
 opening on the same source as a control. Distinguish source opening from a saved
 View Map clone. No SDK code, binary, installation or live test was added by this
 report. Do not operate WG while its executor owns the session.
+
+
+## Section-dimension verification gap
+
+Offline audit of receiptb18aa34d-e517-430e-97d9-9bfb64641927 found two
+verified rows, dimensions9881A87C-83C5-4DBF-910D-7DB0AE61CFCF and
+1BE5913F-D55A-438F-B0F2-C0B0E57D42DC, targeting the same F01 source
+3FB3EB47-270D-43BC-A72E-426D3AE5959A. The returned rows include reference,
+direction, witnesses, favorite settings and textDifferences, but no database
+identity, transaction outcome, post-restore reread or visibility proof.
+
+In companionR46 DimensionCommands.cpp, SectionDatabase resolves the source
+item.db and DatabaseSwitch changes current database to it. The destructor
+attempts restoration but ignores the restoration result. Creation reads the
+new dimension with AddDimension INSIDE the Undo callback. Unlike
+CreateLinearDimensions, CreateSectionDimensions ignores the return value of
+ACAPI_CallUndoableCommand. Consequently an in-callback read cannot certify
+successful transaction completion/persistence. This is a verified code gap,
+not evidence that this particular transaction actually failed or rolled back.
+
+The Python _mismatches checks witness count/GUIDs/location.y, selected favorite
+settings and textDifferences. It does not verify database identity, actual
+visibility, a post-transaction reread or the cloned View Map result. Preserve
+the original receipt; do not turn it into proof of final rendered annotations.
+
+GetDimensions accepts element GUIDs and reads the current database without a
+navigator switch. A failure there does not by itself establish deletion.
+The existing GetSectionCutElements contextual reader can includeDimensions in
+the selected source database; it returns database type/GUID and attempts to
+read dimensions plus drawn extents there. It silently omits dimensions whose
+AddDimension read fails, so even an empty list is not a universal deletion proof.
+No contextual reread, rebuild, PDF or image was executed by this audit.
+
+Required correction/acceptance: check native transaction return; reread created
+GUIDs AFTER successful transaction in the explicit source database; expose and
+verify source/database identity and restoration outcome. Reconcile the exact
+same GUIDs through source-context enumeration after rebuild, then inspect source,
+View Map clone and PDF/image. Keep favorite/layer/view filters and coordinate
+extents separate from persistence. Do not retry creation or delete dimensions
+until that reconciliation. No code fix/build/publication was made in this audit.
+
+Receipt SHA256: 78f45f1c1568896c68490416b3a5cf16800e875f81857125bb21de4277073cce.
