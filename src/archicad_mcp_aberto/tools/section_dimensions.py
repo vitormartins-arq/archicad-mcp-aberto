@@ -236,6 +236,11 @@ def _node(hotspot: dict, at: str) -> dict | None:
     return None
 
 
+# AC30 DevKit Element_Test: column reference-line endpoints use the section
+# element and a packed node ID, with node type/status and index all zero.
+COLUMN_REFERENCE_ENDPOINTS = {"bottom": 1049586, "top": 2099172}
+
+
 def _pick(point: SectionPoint, entry: dict, station: float, label: str) -> dict:
     """The hotspot at the element's top or bottom in the view, nearest the station.
 
@@ -254,6 +259,8 @@ def _pick(point: SectionPoint, entry: dict, station: float, label: str) -> dict:
     linked = [(g, h) for g, h in level if _node(h, point.at)]
     guid, hotspot = min(linked or level, key=lambda c: abs(c[1]["x"] - near))
     node = _node(hotspot, point.at)
+    if entry.get("type") == "Column" and node == {"inIndex": 0, "nodeType": 2102, "nodeStatus": 0}:
+        node = {"supplUnId": COLUMN_REFERENCE_ENDPOINTS[point.at]}
     witness = {"sectionElementId": {"guid": guid}, **(node or {})}
     witness["location"] = {"x": hotspot["x"], "y": hotspot["y"]}
     return {
@@ -375,6 +382,12 @@ def _mismatches(item: dict, row: dict) -> list[str]:
         guid = str((got.get("elementId") or {}).get("guid", "")).upper()
         if guid != want["sectionElementId"]["guid"]:
             problems.append(f"witnessPoints.{n}.elementId")
+        if (
+            want.get("supplUnId") in COLUMN_REFERENCE_ENDPOINTS.values()
+            and "nodeType" not in want
+            and got.get("nodeId") != want["supplUnId"]
+        ):
+            problems.append(f"witnessPoints.{n}.nodeId")
         at = got.get("location") or {}
         if (
             not isinstance(at.get("y"), int | float)
@@ -416,14 +429,27 @@ async def _dispatch(client, receipt):
         return solids._unknown(receipt, "Unexpected CreateSectionDimensions response.")
     for item, row in zip(items, rows, strict=True):
         item["after"] = row
-        if not isinstance(row, dict) or "error" in row:
-            item.update(status="failed", error=row.get("error") if isinstance(row, dict) else row)
+        if not isinstance(row, dict):
+            item.update(status="failed", error=row)
+            continue
+        if "error" in row:
+            guid = (row.get("elementId") or {}).get("guid")
+            if isinstance(guid, str):
+                item.update(status="verification_failed", element_guid=guid.upper())
+            else:
+                item.update(status="failed")
+            item["error"] = row["error"]
             continue
         guid = (row.get("elementId") or {}).get("guid")
         if not isinstance(guid, str):
             item.update(status="unknown", error="Missing ID or error; inspect Archicad.")
             continue
         problems = _mismatches(item, row)
+        if raw.get("postCommitRebuilt") is not True:
+            problems.append("postCommitRebuilt")
+        if all(point["associative"] for point in item["points"]):
+            if (row.get("settings") or {}).get("static") is not False:
+                problems.append("settings.static")
         item.update(
             element_guid=guid.upper(), status="verification_failed" if problems else "verified"
         )

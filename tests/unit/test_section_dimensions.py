@@ -279,3 +279,45 @@ def test_pick_prefers_hotspots_with_a_node():
     assert picked["associative"] is True
     assert picked["witness"]["nodeType"] == 2102
     assert picked["witness"]["nodeStatus"] == 5
+
+
+def test_column_extrema_use_sdk_node_ids_for_generic_section_hotspots():
+    column = section_element(5, WALL, "Column", 0.0, 3.0)
+    for hotspot in column["hotspots"]:
+        hotspot.update(inIndex=0, nodeType=2102, subType=0, supplUnId=0)
+    entry = tool._group([column])[WALL]
+    for at, node_id in (("bottom", 1049586), ("top", 2099172)):
+        point = tool.SectionPoint(element_guid=WALL, at=at)
+        picked = tool._pick(point, entry, 0.0, "dimension")
+        assert picked["associative"] is True
+        assert picked["witness"]["supplUnId"] == node_id
+        assert "nodeType" not in picked["witness"]
+
+
+@pytest.mark.parametrize("disappears", [False, True])
+async def test_requires_post_commit_rebuild_evidence(monkeypatch, disappears):
+    fake = model()
+    original = tool._addon
+
+    async def addon(*args, **kwargs):
+        raw = await original(*args, **kwargs)
+        if args[2] == "CreateSectionDimensions":
+            if disappears:
+                raw["elements"][0]["error"] = {"code": -2130313115}
+            else:
+                del raw["postCommitRebuilt"]
+        return raw
+
+    monkeypatch.setattr(tool, "_addon", addon)
+    async with ArchicadClient(transport=fake_transport(fake)) as client:
+        preview = await tool.create_section_dimensions(client, NAV, [floor_to_ceiling()])
+        receipt = await tool.create_section_dimensions(
+            client, NAV, [floor_to_ceiling()], None, 19723, False, preview["confirmation_token"]
+        )
+    item = receipt["items"][0]
+    assert item["status"] == "verification_failed"
+    assert item["element_guid"]
+    if disappears:
+        assert item["error"]["code"] == -2130313115
+    else:
+        assert "postCommitRebuilt" in item["mismatches"]

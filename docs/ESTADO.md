@@ -1,5 +1,10 @@
 # Estado atual
 
+- **Section dimensions / 2 December 2026:** column witnesses with an ambiguous
+  section hotspot tuple now use the AC30 DevKit reference endpoint node IDs. A
+  receipt requires post-commit rebuild evidence from the companion add-on. A
+  disappearing dimension is reported with its GUID. Native acceptance pending.
+
 - **PR #95 / 24 November 2026:** integrated current main into the GDL parameter branch, preserving newer tools and R18 distribution metadata. Resolved documentation, tool count and combined test coverage conflicts. 3,523 offline tests passed; Ruff check and format check passed. Revision advanced to R19. Active MCP connection unchanged; live acceptance pending.
 
 - **Section dimension association fixed / 18 November 2026:** the loss of association

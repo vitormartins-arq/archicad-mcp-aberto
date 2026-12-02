@@ -1189,6 +1189,7 @@ class FakeArchicad:
                 {
                     "elementId": deepcopy(w["sectionElementId"]),
                     "inIndex": w.get("inIndex", 0),
+                    "nodeId": w.get("supplUnId", 0),
                     "location": {
                         "x": w["location"]["x"],
                         "y": w["location"]["y"] + self.section_dimension_shift,
@@ -1199,14 +1200,18 @@ class FakeArchicad:
             row = {
                 "elementId": {"guid": guid},
                 "floorIndex": 0,
-                "settings": {**deepcopy(favorite), **self.dimension_settings_override},
+                "settings": {
+                    "static": False,
+                    **deepcopy(favorite),
+                    **self.dimension_settings_override,
+                },
                 "direction": deepcopy(dimension["direction"]),
                 "witnessPoints": witnesses,
                 "textDifferences": list(self.dimension_text_differences),
             }
             self.created_dimensions[guid] = row
             out.append(row)
-        return {"name": "CORTE AA", "elements": out}
+        return {"name": "CORTE AA", "elements": out, "postCommitRebuilt": True}
 
     def _own_addon(self, params: dict) -> dict:
         if not self.own_addon_loaded:
