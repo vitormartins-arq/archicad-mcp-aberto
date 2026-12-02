@@ -1,5 +1,12 @@
 # Estado atual
 
+- **Append property availability / 1 December 2026:** not exposed by current MCP.
+  SDK Get/ChangePropertyDefinition supports the required native operation, but
+  guarded append is design-only; no implementation/build/live test/publication.
+  Preserve formulas/GUIDs and union availability; never recreate existing definitions.
+  See PROPERTY_AVAILABILITY_APPEND.md. No WG calls; its operator is using UI.
+
+
 - **External elevation creation / 1 December 2026:** not released in R61/R46.
   Source inspection distinguishes existing Section creation and marker rename
   from external Elevation creation. No confirmed runtime cause or live acceptance.
