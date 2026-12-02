@@ -168,3 +168,24 @@ capture and assessment: the redraw may advance the stamp and invalidate earlier 
 A successful redraw is not proof of current pixels or visual correctness. If the next
 image remains stale/wrong/unreadable, keep the task incomplete and diagnose the display.
 No redraw is hidden inside BitBlt or an evidence observation interval.
+
+
+## Native current-window image export
+
+Choose `source="tapir"` for SaveCurrentWindowAsImage, documented in Tapir 2.0 bb71abf,
+introduced 1.7.2. The server generates a unique local PNG path, requests overwrite=false,
+entireDrawing=false and trueColor, and accepts only that newly created regular file.
+Missing, wrong-path, oversized, corrupt and blank outputs are refused. Arbitrary image
+paths cannot be supplied. Exports and image evidence remain local; no project is saved.
+
+Auto tries plan, tapir, window, 3d; layout/data/navigation scopes prefer tapir, window,
+plan. Each attempt has its own exact stabilized observation interval. An export changing
+the model stamp is still discarded. The native export captures the current window/zoom
+and does not apply `zoom` or `element_guids`; evidence explicitly reports this. Inspect
+layout context, full coverage and readable scale instead of approving an unrelated view.
+
+For drawing-update samples, pass one `drawing_guids` entry inside the requested layouts.
+The preview and token cover only those targets. GUIDs outside the layout scope, duplicates,
+empty selections and expanded apply targets are refused. Legacy omitted selection updates
+all Drawings. An update result remains numerically unverified, requiring readback and
+real-image assessment; this selection is not a batch-gate exception.

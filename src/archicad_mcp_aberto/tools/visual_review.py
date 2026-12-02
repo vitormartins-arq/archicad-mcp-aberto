@@ -410,13 +410,13 @@ class VisualReviews:
                 raise ValueError("The reviewed project/session has changed.")
             records.append(record)
         attempts, image = [], None
-        choices = ["plan", "window", "3d"] if source == "auto" else [source]
+        choices = ["plan", "tapir", "window", "3d"] if source == "auto" else [source]
         if source == "auto" and any(
             r["required_representation"]
             in {"layout", "data_or_documentation", "navigator_and_saved_view"}
             for r in records
         ):
-            choices = ["window", "plan"]
+            choices = ["tapir", "window", "plan"]
         for capability in choices:
             before = after = None
             try:
@@ -431,12 +431,47 @@ class VisualReviews:
                     raw = await window_capture.get_archicad_window_image(client, port)
                     data = raw["png"]
                     metadata = {k: v for k, v in raw.items() if k != "png"}
+                elif capability == "tapir":
+                    # Server-owned nonce path: never accept an arbitrary existing image.
+                    self.root.mkdir(parents=True, exist_ok=True)
+                    exported = (self.root / f"tapir-export-{uuid4()}.png").absolute()
+                    if exported.exists() or exported.is_symlink():
+                        raise ValueError("Export path already exists; no stale image accepted.")
+                    raw = await client.tapir(
+                        port,
+                        "SaveCurrentWindowAsImage",
+                        {
+                            "imageFilePath": str(exported),
+                            "format": "png",
+                            "overwrite": False,
+                            "entireDrawing": False,
+                            "colorDepth": "trueColor",
+                            "dithered": False,
+                        },
+                    )
+                    reported = raw.get("imageFilePath")
+                    if (
+                        not isinstance(reported, str)
+                        or Path(reported) != exported
+                        or exported.is_symlink()
+                        or not exported.is_file()
+                    ):
+                        raise ValueError("Native export did not produce the requested fresh file.")
+                    if exported.stat().st_size > 12 * 1024 * 1024:
+                        raise ValueError("Native export exceeds capture size limit.")
+                    data = exported.read_bytes()
+                    metadata = {
+                        "port": port,
+                        "native_export": raw,
+                        "entire_drawing": False,
+                        "requested_zoom_applied": False,
+                    }
                 elif capability == "3d":
                     raw = await scenes._addon(client, port, "Get3DWindowImage", {"format": "png"})
                     data = base64.b64decode(raw["image"], validate=True)
                     metadata = {"port": port}
                 else:
-                    raise ValueError("Source must be auto, plan, window or 3d.")
+                    raise ValueError("Source must be auto, plan, tapir, window or 3d.")
                 metrics = inspect_png(data)
                 after = await self.identity(client, port) if current else {}
                 if current and after != before:

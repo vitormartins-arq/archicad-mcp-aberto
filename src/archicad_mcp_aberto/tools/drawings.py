@@ -218,6 +218,17 @@ async def create_drawings(
 
 class LayoutsUpdate(write.InputModel):
     layouts: Annotated[list[Text], Field(min_length=1, max_length=MAX_DRAWINGS)]
+    drawing_guids: Annotated[list[str], Field(min_length=1, max_length=500)] | None = None
+
+    @field_validator("drawing_guids")
+    @classmethod
+    def selected_guids(cls, values: list[str] | None) -> list[str] | None:
+        if values is None:
+            return None
+        guids = [str(UUID(value)).upper() for value in values]
+        if len(set(guids)) != len(guids):
+            raise ValueError("A Drawing GUID appears twice.")
+        return sorted(guids)
 
 
 async def _update_plan(client, requests, port, operation):
@@ -232,13 +243,18 @@ async def _update_plan(client, requests, port, operation):
         layouts.append(layout)
     databases = await documents._databases(client, port, [r["navigator_guid"] for r in layouts])
     items = []
+    selected = set(request.drawing_guids) if request.drawing_guids is not None else None
+    found = set()
     for layout in layouts:
         database = databases.get(layout["navigator_guid"])
         if database is None:
             raise ValueError(f"Cannot find the database of {layout['name']!r}.")
         guids = sorted(g for g in await _layout_drawings(client, port, database, None) if g)
-        if not guids:
+        if not guids and selected is None:
             raise ValueError(f"Layout {layout['name']!r} has no Drawings.")
+        if selected is not None:
+            guids = [guid for guid in guids if guid in selected]
+            found.update(guids)
         items += [
             {
                 "index": len(items) + offset,
@@ -249,6 +265,8 @@ async def _update_plan(client, requests, port, operation):
             }
             for offset, guid in enumerate(guids)
         ]
+    if selected is not None and found != selected:
+        raise ValueError(f"Drawings are not on the requested layouts: {sorted(selected - found)}.")
     return {"operation": operation, "target": target, "items": items}
 
 
@@ -279,9 +297,14 @@ async def update_drawings(
     port: int | None = None,
     dry_run: bool = True,
     confirmation_token: str | None = None,
+    drawing_guids: list[str] | None = None,
 ) -> dict:
-    """Preview/apply updating every Drawing on up to 20 layouts (name or GUID)."""
-    request = LayoutsUpdate.model_validate({"layouts": layouts})
+    """Update all or selected Drawings on up to 20 layouts, with shared write guards.
+
+    drawing_guids limits the preview/apply to those GUIDs; every ID must belong to a
+    requested layout. Pass one GUID to inspect an initial sample without updating others.
+    """
+    request = LayoutsUpdate.model_validate({"layouts": layouts, "drawing_guids": drawing_guids})
     return await write._write(
         client,
         [request],

@@ -1278,3 +1278,14 @@ testadas ao vivo no AC30 build 3001 BRA com Tapir 1.7.0, em projeto sem nome.
   test confirms refusal before visual approval, preserved obsolete receipt, resolved
   save obligation and renewed blocking when the replacement reopens. No real Archicad
   calls, existing-process restarts, model edits or production review changes performed.
+
+
+- Codex, 2 December 2026: `feat/update-selected-drawings` extends update_drawings with
+  optional drawing_guids, scoped to requested layouts and shared token/visual guards.
+  Captures accept source tapir through SaveCurrentWindowAsImage (2.0 bb71abf schema,
+  introduced 1.7.2), only to a fresh server-generated path, retaining exact context checks.
+  Section dimensions additionally require a separate destination database membership read.
+  The disappearing native associative dimension remains a known live blocker, not fixed
+  by this readback guard. Local native source ignores the undoable-command return and
+  returns data read inside its callback; actual cause/installed binary correspondence
+  still needs native diagnosis. No project API calls or editing by this development task.

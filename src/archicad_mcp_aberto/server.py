@@ -2099,14 +2099,17 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         port: int | None = None,
         dry_run: bool = True,
         confirmation_token: str | None = None,
+        drawing_guids: list[str] | None = None,
     ) -> dict:
         """Preview updating every Drawing on up to 20 layouts (name or GUID) from its
         source view, as Update Drawing does (Archicad 27+). The preview lists the
         Drawings; a layout without Drawings is refused. Apply with explicit port and
         single-use token. Archicad has no read-back of the update, so the receipt stays
-        unverified. Requires Tapir. Never saves."""
+        unverified. drawing_guids optionally selects specific Drawings belonging to the
+        requested layouts; use one GUID for the initial visual sample. Selection is
+        checked again at apply and covered by the confirmation plan. Never saves."""
         return await drawings_tool.update_drawings(
-            client_of(ctx), layouts, port, dry_run, confirmation_token
+            client_of(ctx), layouts, port, dry_run, confirmation_token, drawing_guids
         )
 
     @mcp.tool(annotations=WRITE)

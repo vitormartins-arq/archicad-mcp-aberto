@@ -59,14 +59,17 @@ class VisualReviewMCP(FastMCP):
             ctx: Context,
             review_ids: list[str],
             port: int,
-            source: Literal["auto", "plan", "window", "3d"] = "auto",
+            source: Literal["auto", "plan", "tapir", "window", "3d"] = "auto",
             zoom: dict[str, float] | None = None,
             element_guids: list[str] | None = None,
         ) -> CallToolResult:
             """Capture actual post-edit evidence for 1-50 reviews on an explicit port.
 
             auto tries native 2D then the existing window capture capability. For 3D
-            select 3d explicitly. zoom uses model metres and is restored by native 2D
+            select 3d explicitly. tapir uses SaveCurrentWindowAsImage (>=1.7.2) to a
+            fresh server-owned PNG, never an external image. It captures the actual
+            current window/zoom; it does not apply requested zoom or element framing.
+            zoom uses model metres and is restored by native 2D
             capture. Use existing MCP navigation/zoom to show the affected target first.
             Label evidence must show object, face, direction and nearby annotations.
             Data changes need the actual schedule/dialog/documentation, not a floor plan.

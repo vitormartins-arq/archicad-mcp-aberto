@@ -647,3 +647,8 @@
 
 - Add explicit view-only `redraw_current_database` using the documented Tapir command,
   before evidence capture rather than forcing repaint inside the capture interval.
+
+- Select individual Drawing GUIDs within layout scope for guarded update samples.
+- Add strict native Tapir current-window PNG export as visual-review evidence.
+- Check section Dimension destination membership independently after the creation
+  command; do not certify persistence from its response or retry a missing result.

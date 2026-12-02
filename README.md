@@ -1037,3 +1037,20 @@ See [visual review workflow](docs/VISUAL_REVIEW.md#superseded-corrections).
 
 Use `redraw_current_database(port)` after fitting/navigating when the displayed canvas
 is stale (Tapir >=1.8). Redraw before capturing evidence; inspect the next actual image.
+
+
+`update_drawings(..., drawing_guids=[...])` limits preview/apply to selected Drawings
+belonging to the requested layouts. Use one Drawing for the initial inspected sample.
+The same explicit-port, single-use token and visual completion requirements apply.
+
+`capture_visual_review(..., source="tapir")` uses Tapir >=1.7.2
+SaveCurrentWindowAsImage to a fresh server-owned PNG. It captures the actual current
+window and zoom, not an arbitrary external image or the requested model-space box.
+Before/after context, image decoding/hash and explicit inspection remain mandatory.
+
+Section dimension creation now checks destination database membership with a separate
+post-command read; the creation response alone cannot establish a committed element.
+Missing dimensions fail verification, failed independent reads remain unverified, and
+no automatic retry occurs. Persistence after subsequent reopening/rebuild and native
+associativity remain separate live acceptance requirements; the reported disappearing
+section-dimension behavior is not claimed fixed by this guard.

@@ -57,6 +57,7 @@ def model(**fake_options):
         **fake_options,
     )
     fake.dimension_favorites = {FAVORITE: {"linePen": 3, "note": {"size": 2.0}}}
+    fake.nav_databases[NAV] = "5A1E2F3C-0000-4000-8000-0000000000BB"
     fake.section_cuts = {
         NAV: [
             section_element(1, SLAB, "Slab", -0.12, 0.0),
@@ -279,3 +280,39 @@ def test_pick_prefers_hotspots_with_a_node():
     assert picked["associative"] is True
     assert picked["witness"]["nodeType"] == 2102
     assert picked["witness"]["nodeStatus"] == 5
+
+
+async def test_creation_response_is_not_proof_of_persistence():
+    fake = model(section_dimension_lost_after_create=True)
+    async with ArchicadClient(transport=fake_transport(fake)) as c:
+        plan = await tool.create_section_dimensions(c, NAV, [floor_to_ceiling()], port=19723)
+        result = await tool.create_section_dimensions(
+            c, NAV, [floor_to_ceiling()], None, 19723, False, plan["confirmation_token"]
+        )
+    item = result["items"][0]
+    assert item["after"]["elementId"]["guid"]  # Write response looked successful.
+    assert item["status"] == "verification_failed"
+    assert item["mismatches"] == ["not in destination database after creation"]
+    assert fake.own_addon_calls.count("CreateSectionDimensions") == 1
+    request = [r for r in fake.tapir_requests if r["command"] == "GetElementsByType"][-1]
+    assert request["parameters"]["databases"][0]["databaseId"]["guid"] == fake.nav_databases[NAV]
+
+
+async def test_independent_dimension_readback_failure_is_unverified(monkeypatch):
+    fake = model()
+    async with ArchicadClient(transport=fake_transport(fake)) as c:
+        original = c.tapir
+
+        async def fail_list(port, name, parameters=None, **kwargs):
+            if name == "GetElementsByType":
+                return {"elements": [], "executionResultForDatabases": [{"success": False}]}
+            return await original(port, name, parameters, **kwargs)
+
+        monkeypatch.setattr(c, "tapir", fail_list)
+        plan = await tool.create_section_dimensions(c, NAV, [floor_to_ceiling()], port=19723)
+        result = await tool.create_section_dimensions(
+            c, NAV, [floor_to_ceiling()], None, 19723, False, plan["confirmation_token"]
+        )
+    assert result["items"][0]["status"] == "unverified"
+    assert "independently list" in result["verification_error"]
+    assert fake.own_addon_calls.count("CreateSectionDimensions") == 1

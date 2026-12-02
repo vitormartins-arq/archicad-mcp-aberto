@@ -698,6 +698,8 @@ class FakeArchicad:
     section_cuts: dict[str, list[dict]] = field(default_factory=dict)
     section_cut_needs_rebuild: bool = False
     section_dimension_shift: float = 0.0  # Archicad moves read-back witness points by this in y
+    section_dimension_lost_after_create: bool = False
+    section_dimension_members: dict[str, list[str]] = field(default_factory=dict)
     saved_story_views: list[dict] = field(default_factory=list)
     story_view_ignored: set[str] = field(default_factory=set)  # SaveStoryView keys dropped
     grid_elements: dict[str, dict] = field(default_factory=dict)  # guid -> GetGridElements row
@@ -1207,6 +1209,8 @@ class FakeArchicad:
                 "textDifferences": list(self.dimension_text_differences),
             }
             self.created_dimensions[guid] = row
+            if not self.section_dimension_lost_after_create:
+                self.section_dimension_members.setdefault(self.nav_databases[nav], []).append(guid)
             out.append(row)
         return {"name": "CORTE AA", "elements": out}
 
@@ -1398,6 +1402,24 @@ class FakeArchicad:
                     "code": -2130313112, "message": "Failed to update drawings."}}})  # fmt: skip
             self.updated_drawings += [e["elementId"]["guid"] for e in args["elements"]]
             return ok({"addOnCommandResponse": {"success": True}})
+        if (
+            name == "GetElementsByType"
+            and args.get("elementType") == "Dimension"
+            and "databases" in args
+        ):
+            # Existing Tapir 1.7 documented per-database list shape, NOT a live capture.
+            database = args["databases"][0]["databaseId"]["guid"]
+            return ok(
+                {
+                    "addOnCommandResponse": {
+                        "elements": [
+                            {"elementId": {"guid": g}}
+                            for g in self.section_dimension_members.get(database, [])
+                        ],
+                        "executionResultForDatabases": [{"success": True}],
+                    }
+                }
+            )
         if name == "GetElementsByType" and args.get("elementType") == "Dimension":
             rows = [{"elementId": {"guid": g}} for g in self.created_dimensions]
             return ok({"addOnCommandResponse": {"elements": rows}})

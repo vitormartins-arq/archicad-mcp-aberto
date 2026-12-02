@@ -24,7 +24,7 @@ from uuid import UUID
 from pydantic import Field, field_validator, model_validator
 
 from archicad_mcp_aberto.connection import AddOnError, ArchicadClient, ArchicadError, resolve_port
-from archicad_mcp_aberto.tools import hotspot_dimensions, read, solids, write
+from archicad_mcp_aberto.tools import documents, hotspot_dimensions, read, solids, write
 
 MAX_DIMENSIONS = 50
 MAX_PARENTS = 500
@@ -313,6 +313,10 @@ async def _plan(client, plan_input, port, operation):
     response = await _cut(client, port, navigator_guid, parents)
     if not response.get("sectionElementCount"):
         raise ValueError(NOT_GENERATED)
+    databases = await documents._databases(client, port, [navigator_guid])
+    database = databases.get(navigator_guid)
+    if not database:
+        raise ValueError("Cannot resolve the section's destination database.")
     grouped = _group(response["elements"])
     model = await _model_data(client, port, list(grouped)) if grouped else {}
     for guid, entry in grouped.items():
@@ -360,6 +364,7 @@ async def _plan(client, plan_input, port, operation):
         "operation": operation,
         "target": target,
         "navigator_guid": navigator_guid,
+        "database_guid": database,
         "view_name": response.get("name"),
         "items": items,
     }
@@ -429,6 +434,50 @@ async def _dispatch(client, receipt):
         )
         if problems:
             item["mismatches"] = problems
+    candidates = [item for item in items if item["status"] == "verified"]
+    if not candidates:
+        return
+    # Never treat a row produced inside the creation transaction as proof of commit.
+    try:
+        independent = await client.tapir(
+            port,
+            "GetElementsByType",
+            {
+                "elementType": "Dimension",
+                "databases": [{"databaseId": {"guid": receipt["database_guid"]}}],
+            },
+            timeout=receipt["write_timeout_seconds"],
+        )
+        results = independent.get("executionResultForDatabases")
+        listed = independent.get("elements")
+        if (
+            not isinstance(results, list)
+            or len(results) != 1
+            or results[0].get("success") is not True
+            or not isinstance(listed, list)
+        ):
+            raise ValueError("Cannot independently list dimensions in the destination database.")
+        guids = set()
+        for row in listed:
+            guid = documents._guid(row.get("elementId")) if isinstance(row, dict) else None
+            if not guid:
+                raise ValueError("Malformed destination dimension list.")
+            guids.add(guid)
+        receipt["post_commit_readback"] = independent
+        receipt["verification_scope"] = (
+            "Separate post-command membership read in the destination database; "
+            "not proof of persistence after a future rebuild/reopen or visual correctness."
+        )
+        for item in candidates:
+            if item["element_guid"] not in guids:
+                item.update(
+                    status="verification_failed",
+                    mismatches=["not in destination database after creation"],
+                )
+    except (ArchicadError, ValueError, TypeError) as exc:
+        receipt["verification_error"] = str(exc)
+        for item in candidates:
+            item["status"] = "unverified"
 
 
 async def create_section_dimensions(

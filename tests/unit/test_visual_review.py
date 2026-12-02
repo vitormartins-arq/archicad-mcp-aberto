@@ -474,7 +474,7 @@ async def test_discard_changed_export_then_capture_stable_window_with_fresh_cont
     record = fake.mcp.visual_reviews.records[body(result)["visual_review"]["review_id"]]
     assert record["capture_attempts"][0]["status"] == "failed"
     assert record["capture_attempts"][0]["changed_context_fields"] == ["modificationStamp"]
-    assert record["capture_attempts"][1]["status"] == "captured"
+    assert record["capture_attempts"][2]["status"] == "captured"
     assert len(record["evidence"]) == 1
     assert record["evidence"][0]["source"] == "window"
     assert record["evidence"][0]["context"]["modificationStamp"] == str(fake.state.stamp)
@@ -498,12 +498,21 @@ async def test_every_source_changing_during_its_own_capture_remains_blocked(fake
 
     monkeypatch.setattr(review.view_image, "capture_view_image", changed_plan)
     monkeypatch.setattr(review.window_capture, "get_archicad_window_image", changed_window)
+
+    async def changed_tapir(port, name, parameters):
+        from pathlib import Path
+
+        fake.state.stamp += 1
+        Path(parameters["imageFilePath"]).write_bytes(png())
+        return {"imageFilePath": parameters["imageFilePath"]}
+
+    fake.client.tapir = changed_tapir
     monkeypatch.setattr(review.scenes, "_addon", changed_3d)
     result = await apply(fake)
     record = fake.mcp.visual_reviews.records[body(result)["visual_review"]["review_id"]]
     assert record["status"] == "blocked"
     assert not record["evidence"]
-    assert len(record["capture_attempts"]) == 3
+    assert len(record["capture_attempts"]) == 4
     assert all(
         a["changed_context_fields"] == ["modificationStamp"] for a in record["capture_attempts"]
     )
@@ -677,3 +686,57 @@ async def test_supersession_requires_explicit_port_with_two_simulated_instances(
                 },
                 context=ctx,
             )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("mode", ["valid", "missing", "wrong_path", "blank", "changed_context"])
+async def test_tapir_export_is_fresh_server_owned_and_keeps_strict_context(fake, mode):
+    from pathlib import Path
+
+    result = await apply(fake)
+    review_id = body(result)["visual_review"]["review_id"]
+    seen = []
+
+    async def export(port, name, parameters):
+        assert port == 19723 and name == "SaveCurrentWindowAsImage"
+        path = Path(parameters["imageFilePath"])
+        assert path.parent == fake.root and not path.exists()
+        assert path.name.startswith("tapir-export-")
+        assert parameters == {
+            "imageFilePath": str(path),
+            "format": "png",
+            "overwrite": False,
+            "entireDrawing": False,
+            "colorDepth": "trueColor",
+            "dithered": False,
+        }
+        seen.append(path)
+        if mode != "missing":
+            path.write_bytes(png(blank=mode == "blank"))
+        if mode == "changed_context":
+            fake.state.stamp += 1
+        return {
+            "imageFilePath": str(path) if mode != "wrong_path" else str(path.parent / "old.png")
+        }
+
+    fake.client.tapir = export
+    captured = await fake.call(
+        "capture_visual_review",
+        review_ids=[review_id],
+        port=19723,
+        source="tapir",
+        zoom={"xMin": 0, "yMin": 0, "xMax": 1, "yMax": 1},
+    )
+    record = fake.mcp.visual_reviews.records[review_id]
+    assert len(seen) == 1
+    if mode == "valid":
+        assert record["status"] == "awaiting_inspection"
+        evidence = record["evidence"][-1]
+        assert evidence["source"] == "tapir" and not evidence["requested_zoom_applied"]
+        assert any(c.type == "image" for c in captured.content)
+        assert not record["task_complete"]
+        await approve(fake, result, evidence_id=evidence["evidence_id"])
+    else:
+        assert record["status"] == "blocked"
+        assert not any(c.type == "image" for c in captured.content)
+        assert record["evidence"][-1]["source"] != "tapir"

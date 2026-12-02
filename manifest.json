@@ -573,7 +573,7 @@
     },
     {
       "name": "update_drawings",
-      "description": "Preview or update every Drawing on layouts from its source view."
+      "description": "Update all or selected drawing_guids belonging to requested layouts; dry run, one-use token, per-item receipt and visual inspection."
     },
     {
       "name": "create_surfaces",
@@ -821,7 +821,7 @@
     },
     {
       "name": "capture_visual_review",
-      "description": "Capture actual post-edit evidence for 1-50 reviews on an explicit port."
+      "description": "Capture real evidence through native plan, Tapir current-window export, Windows display or native 3D; strict context and explicit visual assessment."
     },
     {
       "name": "reconcile_visual_review",

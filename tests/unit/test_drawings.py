@@ -138,3 +138,85 @@ async def test_update_drawings_refused_by_tapir_is_failed():
         )
     assert result["items"][0]["status"] == "failed"
     assert result["items"][0]["error"]["message"] == "Failed to update drawings."
+
+
+D1 = "D2000000-0000-4000-8000-000000000002"
+D2 = "D2000000-0000-4000-8000-000000000003"
+
+
+async def test_update_selected_drawing_preserves_other_drawing_and_uses_single_use_token():
+    fake = FakeArchicad(19723)
+    fake.layout_drawings[LAYOUT_DB] = [D1, D2]
+    async with ArchicadClient(transport=fake_transport(fake)) as c:
+        preview = await drawings.update_drawings(
+            c, ["Planta baixa"], 19723, drawing_guids=[D2.lower()]
+        )
+        assert [i["drawing_guid"] for i in preview["items"]] == [D2]
+        assert not fake.updated_drawings
+        result = await drawings.update_drawings(
+            c, ["Planta baixa"], 19723, False, preview["confirmation_token"], [D2]
+        )
+        assert result["items"][0]["status"] == "unverified"
+        assert fake.updated_drawings == [D2]
+        assert fake.layout_drawings[LAYOUT_DB] == [D1, D2]
+        with pytest.raises(ValueError):
+            await drawings.update_drawings(
+                c, ["Planta baixa"], 19723, False, preview["confirmation_token"], [D2]
+            )
+
+
+@pytest.mark.parametrize("selected", [[], ["bad"], [D1, D1.lower()], [D1] * 501])
+async def test_update_invalid_drawing_selection_never_dispatches(selected):
+    fake = FakeArchicad(19723)
+    async with ArchicadClient(transport=fake_transport(fake)) as c:
+        with pytest.raises(ValueError):
+            await drawings.update_drawings(c, ["Planta baixa"], 19723, drawing_guids=selected)
+    assert not fake.updated_drawings
+
+
+async def test_update_refuses_drawing_outside_requested_layout_scope():
+    fake = FakeArchicad(19723)
+    fake.layout_drawings[LAYOUT_DB] = [D1]
+    fake.layout_drawings["another-database"] = [D2]
+    async with ArchicadClient(transport=fake_transport(fake)) as c:
+        with pytest.raises(ValueError, match="not on the requested layouts"):
+            await drawings.update_drawings(c, ["Planta baixa"], 19723, drawing_guids=[D2])
+    assert not fake.updated_drawings
+
+
+async def test_update_selection_cannot_expand_after_confirmation():
+    fake = FakeArchicad(19723)
+    fake.layout_drawings[LAYOUT_DB] = [D1, D2]
+    async with ArchicadClient(transport=fake_transport(fake)) as c:
+        preview = await drawings.update_drawings(c, ["Planta baixa"], 19723, drawing_guids=[D1])
+        with pytest.raises(ValueError):
+            await drawings.update_drawings(
+                c, ["Planta baixa"], 19723, False, preview["confirmation_token"], [D1, D2]
+            )
+    assert not fake.updated_drawings
+
+
+async def test_selected_drawing_can_be_dispatched_as_visual_sample(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from archicad_mcp_aberto import visual_mcp
+    from archicad_mcp_aberto.server import create_server
+
+    original = visual_mcp.VisualReviews
+    monkeypatch.setattr(visual_mcp, "VisualReviews", lambda root=None: original(tmp_path))
+    fake = FakeArchicad(19723)
+    fake.layout_drawings[LAYOUT_DB] = [D1, D2]
+    async with ArchicadClient(transport=fake_transport(fake)) as c:
+        server = create_server(lambda: c)
+        server.visual_reviews.root = tmp_path
+        ctx = SimpleNamespace(request_context=SimpleNamespace(lifespan_context={"client": c}))
+        args = {"layouts": ["Planta baixa"], "drawing_guids": [D1], "port": 19723}
+        preview = await server._tool_manager.call_tool("update_drawings", args, context=ctx)
+        assert preview["visual_review_plan"]["early_sample_required"] is False
+        await server._tool_manager.call_tool(
+            "update_drawings",
+            {**args, "dry_run": False, "confirmation_token": preview["confirmation_token"]},
+            context=ctx,
+        )
+        assert fake.updated_drawings == [D1]
+        assert all(r["status"] != "passed" for r in server.visual_reviews.records.values())

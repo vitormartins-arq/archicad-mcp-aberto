@@ -825,6 +825,7 @@ async def test_explicit_port_reaches_only_requested_instance(name, port):
                 instance.builtin_property_ids[key] = f"{len(key):08d}-0000-4000-8000-000000000000"
     if name in {"get_section_cut_elements", "create_section_dimensions"}:
         for instance in (first, second):
+            instance.nav_databases[GUID] = PROP
             instance.section_cuts[GUID] = [
                 {
                     "sectionElementId": {"guid": PROP},
@@ -953,6 +954,7 @@ async def test_write_apply_requires_explicit_port_before_dispatch(name, tmp_path
         row = BUILDING_MATERIALS_FIXTURE["get_building_materials"]["buildingMaterials"][1]
         second.building_materials[row["attributeId"]["guid"]] = deepcopy(row)
     if name == "create_section_dimensions":
+        second.nav_databases[GUID] = PROP
         second.section_cuts[GUID] = [
             {
                 "sectionElementId": {"guid": PROP},
