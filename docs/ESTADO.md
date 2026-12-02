@@ -1,5 +1,12 @@
 # Estado atual
 
+- **Section dimension post-commit candidate / 1 December 2026:** source implemented.
+  Native SDK30 Release compiled;17focused Python tests and Ruff passed.
+  Requires commit/database/readback/restoration proof; legacy replies unverified.
+  Not installed/published/live-tested; no WG calls or replay. Disposable acceptance
+  and future integrated suite delivery remain pending. See SECTION_ELEVATION_ACCEPTANCE.md.
+
+
 - **Append property availability / 1 December 2026:** not exposed by current MCP.
   SDK Get/ChangePropertyDefinition supports the required native operation, but
   guarded append is design-only; no implementation/build/live test/publication.

@@ -129,3 +129,20 @@ extents separate from persistence. Do not retry creation or delete dimensions
 until that reconciliation. No code fix/build/publication was made in this audit.
 
 Receipt SHA256: 78f45f1c1568896c68490416b3a5cf16800e875f81857125bb21de4277073cce.
+
+
+## Offline post-commit candidate prepared after the audit
+
+A matching native/Python correction now exists in source. Native SDK30 Release
+compilation passed; no new APX revision was distributed or installed. The creator
+checks transaction return and source database identity, enumerates ownership and
+rereads each dimension after commit, then explicitly reports restoration outcome.
+Python requires the new proof before verified; old replies retain IDs as unverified.
+Seventeen focused tests passed, including legacy/missing proof, transaction/context/
+restore failure, wrong or malformed database identity and failed post-commit read.
+Ruff passed. These fake-endpoint tests and native compilation are not live SDK
+acceptance, and do not identify the cause of the reported WG disappearance.
+No migration, repair, replay, save, installation, runtime restart or project call
+was performed. Disposable rebuild/reopen/image/PDF/save/Undo acceptance remains
+required before an integrated LAB Tools release. Do not apply the Python candidate
+to an active client session just to change receipt wording.

@@ -279,3 +279,47 @@ def test_pick_prefers_hotspots_with_a_node():
     assert picked["associative"] is True
     assert picked["witness"]["nodeType"] == 2102
     assert picked["witness"]["nodeStatus"] == 5
+
+
+@pytest.mark.parametrize("failure", [
+    "legacy", "transactionCommitted", "databaseContextVerified", "databaseRestored",
+    "databaseGuid", "invalidDatabaseGuid", "postCommitReadback",
+])
+async def test_rejects_in_callback_only_or_wrong_context_proof(monkeypatch, failure):
+    fake = model()
+    original = tool._addon
+
+    async def reply(client, port, command, parameters, *args):
+        result = await original(client, port, command, parameters, *args)
+        if command == "CreateSectionDimensions":
+            if failure == "legacy":
+                for key in (
+                    "transactionCommitted", "databaseContextVerified", "databaseRestored",
+                    "databaseGuid", "requestedDatabaseGuid",
+                ):
+                    result.pop(key, None)
+            elif failure == "postCommitReadback":
+                result["elements"][0][failure] = False
+            elif failure == "invalidDatabaseGuid":
+                result["databaseGuid"] = result["requestedDatabaseGuid"] = None
+            elif failure == "databaseGuid":
+                result[failure] = "99999999-9999-4999-8999-999999999999"
+            else:
+                result[failure] = False
+        return result
+
+    monkeypatch.setattr(tool, "_addon", reply)
+    async with ArchicadClient(transport=fake_transport(fake)) as client:
+        preview = await tool.create_section_dimensions(client, NAV, [floor_to_ceiling()])
+        receipt = await tool.create_section_dimensions(
+            client, NAV, [floor_to_ceiling()], None, 19723, False, preview["confirmation_token"]
+        )
+    assert receipt["status"] != "verified"
+    item = receipt["items"][0]
+    assert item["element_guid"]
+    if failure == "legacy":
+        assert item["status"] == "unverified"
+        assert "post-commit" in receipt["verification_note"]
+    else:
+        expected = "databaseGuid" if failure == "invalidDatabaseGuid" else failure
+        assert expected in item["mismatches"]

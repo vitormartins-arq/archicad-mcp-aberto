@@ -414,6 +414,29 @@ async def _dispatch(client, receipt):
     rows = raw.get("elements")
     if not isinstance(rows, list) or len(rows) != len(items):
         return solids._unknown(receipt, "Unexpected CreateSectionDimensions response.")
+    proof_keys = ("transactionCommitted", "databaseContextVerified", "databaseRestored",
+                  "databaseGuid", "requestedDatabaseGuid")
+    receipt["native_persistence"] = {key: raw.get(key) for key in proof_keys}
+    has_proof = all(key in raw for key in proof_keys)
+    persistence_problems = []
+    if has_proof:
+        for key in proof_keys[:3]:
+            if raw[key] is not True:
+                persistence_problems.append(key)
+        try:
+            actual_db = UUID(raw["databaseGuid"])
+            wanted_db = UUID(raw["requestedDatabaseGuid"])
+            valid_database = actual_db == wanted_db and actual_db.int != 0
+        except (TypeError, ValueError, AttributeError):
+            valid_database = False
+        if not valid_database:
+            persistence_problems.append("databaseGuid")
+    else:
+        receipt["verification_note"] = (
+            "Native reply lacks post-commit/database proof. "
+            "IDs are not final persistence or visual acceptance. "
+            "Do not retry creation; reconcile in the explicit source database."
+        )
     for item, row in zip(items, rows, strict=True):
         item["after"] = row
         if not isinstance(row, dict) or "error" in row:
@@ -424,9 +447,11 @@ async def _dispatch(client, receipt):
             item.update(status="unknown", error="Missing ID or error; inspect Archicad.")
             continue
         problems = _mismatches(item, row)
-        item.update(
-            element_guid=guid.upper(), status="verification_failed" if problems else "verified"
-        )
+        problems.extend(persistence_problems)
+        if has_proof and row.get("postCommitReadback") is not True:
+            problems.append("postCommitReadback")
+        status = "verification_failed" if problems else "verified" if has_proof else "unverified"
+        item.update(element_guid=guid.upper(), status=status)
         if problems:
             item["mismatches"] = problems
 

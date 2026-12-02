@@ -1238,7 +1238,11 @@ class FakeArchicad:
             }
             self.created_dimensions[guid] = row
             out.append(row)
-        return {"name": "CORTE AA", "elements": out}
+        for row in out:
+            row["postCommitReadback"] = True
+        return {"name": "CORTE AA", "elements": out, "transactionCommitted": True,
+                "databaseContextVerified": True, "databaseRestored": True,
+                "databaseGuid": nav, "requestedDatabaseGuid": nav}
 
     def _own_addon(self, params: dict) -> dict:
         if not self.own_addon_loaded:
