@@ -58,3 +58,32 @@ of a working client session is not a substitute.
 
 Any eventual companion delivery must be integrated into a new LAB Tools suite
 revision. Updating R61 cannot deliver a correction that does not exist there.
+
+
+## Reported first-generation evidence from WG
+
+The project executor reported a native Elevation created through the UI with
+favorite ELEVAÇÃO TÉCNICA (NBR6492), reference ID F01 and name
+FACHADA-ACESSO, Project Map GUID3FB3EB47-270D-43BC-A72E-426D3AE5959A.
+Before its first UI opening, open_navigator_item failed at ChangeWindow and
+get_section_cut_elements returned AddOnError. The executor opened the SAME
+Project Map elevation by double-click in the UI. After generation, an MCP plan
+window image showed the elevation and get_section_cut_elements returned154
+section elements with parent elements and hotspots.
+
+This is executor-reported model evidence, not independently reproduced by this
+integration chat. It demonstrates that the observed failure is not specific to
+a marker created by Tapir CreateSections. First-generation/initialization is a
+stronger investigation lead; the exact SDK cause or supported programmatic
+replacement for the UI opening has not been demonstrated. Do not recreate the
+marker to hide an opening failure or claim ChangeWindow plus rebuild already
+solves initial generation.
+
+Add a fresh UI-created Elevation and a fresh API-created Elevation to disposable
+acceptance. Before any UI opening, record marker/database/Project Map linkage,
+name/reference ID/favorite and window/database status. Test a supported native
+first-open/generate/rebuild sequence, then verify the same source GUID, nonempty
+section elements, parent/hotspot mappings and an MCP image. Compare to first UI
+opening on the same source as a control. Distinguish source opening from a saved
+View Map clone. No SDK code, binary, installation or live test was added by this
+report. Do not operate WG while its executor owns the session.
