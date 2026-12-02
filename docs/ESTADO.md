@@ -1289,3 +1289,10 @@ testadas ao vivo no AC30 build 3001 BRA com Tapir 1.7.0, em projeto sem nome.
   by this readback guard. Local native source ignores the undoable-command return and
   returns data read inside its callback; actual cause/installed binary correspondence
   still needs native diagnosis. No project API calls or editing by this development task.
+
+  Validation: 3623 simulated tests, Ruff and distribution check passed. Authorized minimal
+  five-module Python runtime patch installed with backups/hashes, preserving 81 others.
+  Fresh stdio lists 221 tools with drawing_guids and source tapir; installed-module fake
+  tests confirm selected-only dispatch and native-export evidence awaiting inspection.
+  Redraw/supersession retained, no real project calls, approvals, saves or restarts.
+  Reconnect the MCP helper to load updated schemas. R29 source; no native APX build.
