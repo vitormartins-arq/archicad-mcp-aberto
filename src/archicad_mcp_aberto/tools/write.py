@@ -750,6 +750,11 @@ OPERATIONS["update_favorites_from_elements"] = (
     "Each favorite is overwritten with its element's settings; the old settings are not "
     "kept. Make a copy first with create_favorites_from_elements if they matter.",
 )
+OPERATIONS["set_layout_numbering"] = (
+    "layout numbering change",
+    "layout_numbering_receipt_id",
+    "Switch native numbering settings in place. The Layout Book may recalculate automatic IDs.",
+)
 OPERATIONS["create_layout_subsets"] = (
     "layout subset",
     "layout_subset_receipt_id",
