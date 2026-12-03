@@ -3,7 +3,7 @@ import pytest
 from archicad_mcp_aberto.connection import ArchicadClient
 from archicad_mcp_aberto.connection.errors import TapirError
 from archicad_mcp_aberto.tools import gateway
-from tests.unit.fake_archicad import FakeArchicad, fake_transport
+from tests.unit.fake_archicad import FakeArchicad, fake_transport, ok
 
 pytestmark = pytest.mark.anyio
 GUID = "11111111-1111-1111-1111-111111111111"
@@ -104,3 +104,18 @@ async def test_tapir_error_is_raised_not_hidden():
         with pytest.raises(TapirError):
             await gateway.run_read_command(c, "Tapir.GetAutoTextKeys", port=19723)
             await gateway.run_read_command(c, "Tapir.GetCollisions", port=19723)
+
+
+async def test_native_structural_function_catalog_preserves_localized_names_and_guids():
+    values = [{"categoryValueId": {"guid": GUID}, "name": "Não Estrutural"}]
+    catalog = {"categories": [{"type": "StructuralFunction", "values": values}]}
+
+    class CategoryFixture(FakeArchicad):
+        def _tapir(self, params):
+            if params["addOnCommandId"]["commandName"] == "GetElementCategories":
+                return ok({"addOnCommandResponse": catalog})
+            return super()._tapir(params)
+
+    async with ArchicadClient(transport=fake_transport(CategoryFixture(19723))) as c:
+        result = await gateway.run_read_command(c, "Tapir.GetElementCategories", port=19723)
+    assert result["response"] == catalog

@@ -185,3 +185,9 @@ Source: `RegisterCommand` calls in Tapir 1.7.0 `archicad-addon/Sources/AddOnMain
 - `Tapir.GetViewSettings`
 - `Tapir.GetZoneBoundaries`
 - `Tapir.GetZoneCategories`
+
+## Additional Tapir 1.7.3 reads
+
+- `Tapir.GetElementCategories` returns native category types and localized
+  value names/GUIDs. For favorite edits, select the `StructuralFunction` category
+  by its stable type and use the selected value's `categoryValueId.guid`.

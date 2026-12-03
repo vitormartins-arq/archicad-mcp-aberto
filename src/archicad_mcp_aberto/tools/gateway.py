@@ -81,7 +81,7 @@ OFFICIAL_READ_COMMANDS = frozenset(
     }
 )
 
-# Tapir 1.7.0, from RegisterCommand in AddOnMain.cpp. Left out on purpose:
+# Tapir 1.7.0 plus documented later reads, from RegisterCommand in AddOnMain.cpp. Left out on purpose:
 # GetPointFromUser and GetScriptUIResult wait for the user in Archicad, and
 # GetUserGSID and GetSpecialFolders expose account and computer details.
 TAPIR_READ_COMMANDS = frozenset(
@@ -114,6 +114,7 @@ TAPIR_READ_COMMANDS = frozenset(
         "GetDetailsOfElements",
         "GetDimensionData",
         "GetDocumentRevisions",
+        "GetElementCategories",  # Tapir 1.7.3
         "GetElementPreviewImage",
         "GetElementTrims",
         "GetElementsAttachedToIssue",
