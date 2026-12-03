@@ -814,6 +814,10 @@
     {
       "name": "save_layouts_as_pdf",
       "description": "Preview and save layouts as one merged PDF without using the Publisher."
+    },
+    {
+      "name": "delete_layouts",
+      "description": "Preview and delete exact layouts with backup and Publisher link verification."
     }
   ],
   "compatibility": {

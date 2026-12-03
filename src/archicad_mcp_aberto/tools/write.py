@@ -750,6 +750,11 @@ OPERATIONS["update_favorites_from_elements"] = (
     "Each favorite is overwritten with its element's settings; the old settings are not "
     "kept. Make a copy first with create_favorites_from_elements if they matter.",
 )
+OPERATIONS["delete_layouts"] = (
+    "layout deletion",
+    "layout_deletion_receipt_id",
+    "Only ordinary layouts are targeted. Expected Publisher links appear in the preview.",
+)
 OPERATIONS["create_layout_subsets"] = (
     "layout subset",
     "layout_subset_receipt_id",

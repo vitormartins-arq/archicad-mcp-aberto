@@ -29,6 +29,7 @@ from archicad_mcp_aberto.tools import (
     hotlinks,
     ifc,
     keynotes,
+    layout_deletion,
     locks,
     model_tasks,
     modify,
@@ -2817,6 +2818,25 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         results. One Undo batch; never imports or saves a project."""
         return await object_replacement.replace_object_libraries(
             client_of(ctx), replacements, port, dry_run, confirmation_token
+        )
+
+    @mcp.tool(annotations=WRITE)
+    async def delete_layouts(
+        ctx: Context,
+        layout_guids: list[str],
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+        task_token: str | None = None,
+        expected_subset_guid: str | None = None,
+    ) -> dict:
+        """Delete ordinary Layout Book layouts by Navigator GUID. Preview Publisher links.
+        Before applying, verify begin_model_task backup and refresh the preview. Apply with
+        explicit port and both tokens. Verify the layout and Publisher trees before saving.
+        """
+        return await layout_deletion.delete_layouts(
+            client_of(ctx), layout_guids, port, dry_run, confirmation_token, task_token,
+            expected_subset_guid,
         )
 
     return mcp
