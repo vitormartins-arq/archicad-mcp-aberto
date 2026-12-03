@@ -216,6 +216,40 @@ async def test_invalid_changes_are_refused_per_field(bad, message):
     assert "SetGDLParametersOfElements" not in fake.tapir_calls
 
 
+async def test_reviewed_hidden_length_needs_consent_and_preserves_identity():
+    fake = model()
+    row = next(p for p in fake.gdl_parameters[DOOR] if p["name"] == "fx_handle_height")
+    row["flags"] = ["Hidden"]
+    ordinary = change("fx_handle_height", 1.0)
+    reviewed = dict(ordinary, allow_hidden_length=True)
+    async with ArchicadClient(transport=fake_transport(fake)) as c:
+        with pytest.raises(ValueError, match="Hidden"):
+            await parameters.set_element_parameters(c, [ordinary], 19723)
+        with pytest.raises(ValueError, match="reviewed reason"):
+            await parameters.set_element_parameters(c, [reviewed], 19723)
+        assert "SetGDLParametersOfElements" not in fake.tapir_calls
+        reviewed["hidden_edit_reason"] = "Verified graphical hotspot in fixture source."
+        preview, result = await apply(c, [reviewed])
+    assert result["status"] == "verified"
+    item = result["items"][0]
+    assert item["identity_before"] == item["identity_after"]
+    assert item["dependent_changes"] == []
+    assert preview["items"][0]["changes"][0]["hidden_edit_reason"] == reviewed["hidden_edit_reason"]
+
+
+async def test_hidden_length_consent_never_allows_hidden_non_length():
+    fake = model()
+    reviewed = dict(
+        change("fx_hidden_option", True),
+        allow_hidden_length=True,
+        hidden_edit_reason="Reviewed graphical hotspot.",
+    )
+    async with ArchicadClient(transport=fake_transport(fake)) as c:
+        with pytest.raises(ValueError, match="Hidden"):
+            await parameters.set_element_parameters(c, [reviewed], 19723)
+    assert "SetGDLParametersOfElements" not in fake.tapir_calls
+
+
 async def test_all_problems_are_reported_together():
     async with ArchicadClient(transport=fake_transport(model())) as c:
         with pytest.raises(ValueError) as error:
