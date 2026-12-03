@@ -12,8 +12,8 @@ from tests.unit.fake_archicad import FakeArchicad, fake_transport, ok
 from tests.unit.test_model_tasks import native_task  # noqa: F401
 
 pytestmark = pytest.mark.anyio
-ROOT, SUBSET, REMOVE, KEEP, SET, REMOVE_LINK, KEEP_LINK, WALL = [
-    str(UUID(int=i)) for i in range(1, 9)
+ROOT, SUBSET, REMOVE, KEEP, SET, REMOVE_LINK, KEEP_LINK, WALL, DRAWING = [
+    str(UUID(int=i)) for i in range(1, 10)
 ]
 
 
@@ -35,7 +35,16 @@ class SyntheticBook(FakeArchicad):
         self.book = node(
             ROOT,
             "Root",
-            [node(SUBSET, "SubSetItem", [node(REMOVE, "LayoutItem"), node(KEEP, "LayoutItem")])],
+            [
+                node(
+                    SUBSET,
+                    "SubSetItem",
+                    [
+                        node(REMOVE, "LayoutItem", [node(DRAWING, "DrawingItem")]),
+                        node(KEEP, "LayoutItem"),
+                    ],
+                )
+            ],
         )
         self.publisher = node(
             SET,
@@ -76,7 +85,9 @@ class SyntheticBook(FakeArchicad):
 
 @pytest.mark.parametrize("retains_links", [False, True])
 async def test_guarded_delete_with_checkpoint_and_publisher_readback(
-    native_task, monkeypatch, retains_links  # noqa: F811
+    native_task,  # noqa: F811
+    monkeypatch,
+    retains_links,
 ):
     original = native_task["addon"]
 
@@ -91,6 +102,7 @@ async def test_guarded_delete_with_checkpoint_and_publisher_readback(
     async with ArchicadClient(transport=fake_transport(fake)) as c:
         preview = await tool(c, [REMOVE], 19723, expected_subset_guid=SUBSET)
         assert preview["items"][0]["publisher_links"][0]["guid"] == REMOVE_LINK
+        assert preview["items"][0]["owned_drawings"][0]["guid"] == DRAWING
         assert fake.deletes == 0 and native_task["saves"] == 0
         with pytest.raises(ValueError, match="task_token"):
             await tool(c, [REMOVE], 19723, False, preview["confirmation_token"])

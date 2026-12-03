@@ -58,13 +58,23 @@ async def _plan(client, guids, port, operation, parent_guid):
         raise ValueError("expected_subset_guid must identify an existing Layout Book subset.")
     children = {row["parent_guid"] for row in snapshot["layout_book"]}
     items = {}
+    drawing_guids = set()
     for guid in guids:
         row = by_guid.get(guid)
-        if row is None or row["type"] != "LayoutItem" or guid in children:
-            raise ValueError(f"{guid} is not an ordinary leaf layout.")
+        if row is None or row["type"] != "LayoutItem":
+            raise ValueError(f"{guid} is not an ordinary layout.")
+        drawings = [row for row in snapshot["layout_book"] if row["parent_guid"] == guid]
+        if any(row["type"] != "DrawingItem" or row["guid"] in children for row in drawings):
+            raise ValueError(f"Layout {guid} has unexpected Navigator descendants.")
+        drawing_guids.update(row["guid"] for row in drawings)
         if parent_guid is not None and row["parent_guid"] != parent_guid:
             raise ValueError(f"{guid} is outside the expected subset.")
-        items[guid] = {"layout": row, "publisher_links": [], "status": "ready"}
+        items[guid] = {
+            "layout": row,
+            "owned_drawings": drawings,
+            "publisher_links": [],
+            "status": "ready",
+        }
     for root, entry in snapshot["publisher"].items():
         folders = {row["parent_guid"] for row in entry["items"]}
         for row in entry["items"]:
@@ -77,6 +87,8 @@ async def _plan(client, guids, port, operation, parent_guid):
                 raise ValueError(
                     f"Publisher layout {row['guid']} has no matching Layout Book source."
                 )
+            if source in drawing_guids:
+                raise ValueError("A Publisher item links directly to an owned drawing.")
             if source in items:
                 if row["guid"] in folders or row["type"] == "FolderItem":
                     raise ValueError("Publisher layout link is not a leaf. Inspect the set.")
@@ -92,6 +104,7 @@ async def _plan(client, guids, port, operation, parent_guid):
 def _expected(receipt):
     snapshot = receipt["snapshot"]
     targets = {item["layout"]["guid"] for item in receipt["items"]}
+    targets.update(row["guid"] for item in receipt["items"] for row in item["owned_drawings"])
     links = {
         (link["set_guid"], link["guid"])
         for item in receipt["items"]
