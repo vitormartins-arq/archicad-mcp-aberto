@@ -889,7 +889,8 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         existing elements without recreating them. Dry run shows only the differences;
         apply with explicit port and token. Reads back after the parameter script, lists
         dependent changes and checks GUID/host/placement/layer/classification. An unknown
-        outcome is never retried: inspect first. Never saves (use begin/finish_model_task).
+        outcome is never retried: inspect first. Reviewed scalar Hidden GDL Length changes
+        require allow_hidden_length and hidden_edit_reason. Never saves.
         """
         return await parameters_tool.set_element_parameters(
             client_of(ctx), changes, port, dry_run, confirmation_token, run_parameter_script

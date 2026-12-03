@@ -1,5 +1,10 @@
 # Estado atual
 
+- `set_element_parameters` now supports individually reviewed Hidden scalar Length
+  changes with a reason in the preview and receipt. Other Hidden types, markers,
+  locked, Fixed and Disabled parameters retain their protections. The
+  Archicad 30 BRA acceptance test is pending.
+
 - **PR #95 / 24 November 2026:** integrated current main into the GDL parameter branch, preserving newer tools and R18 distribution metadata. Resolved documentation, tool count and combined test coverage conflicts. 3,523 offline tests passed; Ruff check and format check passed. Revision advanced to R19. Active MCP connection unchanged; live acceptance pending.
 
 - **Section dimension association fixed / 18 November 2026:** the loss of association

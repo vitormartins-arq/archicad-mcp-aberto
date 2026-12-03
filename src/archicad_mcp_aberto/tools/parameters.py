@@ -20,7 +20,7 @@ from copy import deepcopy
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from archicad_mcp_aberto.connection import ArchicadClient, ArchicadError, resolve_port
 from archicad_mcp_aberto.tools import classifications, edit, gdl, meshes, modify, read, write
@@ -368,6 +368,16 @@ class ParameterChange(write.InputModel):
     value: Scalar | list[Scalar] | list[list[Scalar]]
     target: Literal["gdl", "marker"] = "gdl"
     allow_script_hidden: bool = False
+    allow_hidden_length: bool = False
+    hidden_edit_reason: str = ""
+
+    @model_validator(mode="after")
+    def validate_hidden_length_consent(self):
+        if self.allow_hidden_length and (
+            self.target != "gdl" or not self.hidden_edit_reason.strip()
+        ):
+            raise ValueError("Hidden length edits require a GDL target and a reviewed reason.")
+        return self
 
     @field_validator("element_guid")
     @classmethod
@@ -540,7 +550,11 @@ async def _plan(client, request: ParameterRequest, port, operation):
                     continue
                 try:
                     expected, wire = gdl.coerce(
-                        found, c.value, tapir, allow_script_hidden=c.allow_script_hidden
+                        found,
+                        c.value,
+                        tapir,
+                        allow_script_hidden=c.allow_script_hidden,
+                        allow_hidden_length=c.allow_hidden_length,
                     )
                     if target_name == "marker" and isinstance(expected, list):
                         raise ValueError("marker array parameters are not supported by Tapir")
@@ -560,6 +574,8 @@ async def _plan(client, request: ParameterRequest, port, operation):
                         "before_description": described["value_description"],
                         "requested": expected,
                         "allow_script_hidden": c.allow_script_hidden,
+                        "allow_hidden_length": c.allow_hidden_length,
+                        "hidden_edit_reason": c.hidden_edit_reason,
                         "status": "unchanged" if unchanged else "ready",
                     }
                 )
@@ -759,6 +775,8 @@ async def set_element_parameters(
     The preview lists only the requested differences, validated against type, flags,
     lock state, options, limits and array shape. Apply needs the explicit port and the
     single-use token; all GDL changes go in one undoable command, markers in a second.
+    Reviewed scalar Hidden GDL Length edits require allow_hidden_length and a
+    hidden_edit_reason on each change. Verify the effect against the library source.
     Each value is read back after the parameter script; other parameters it changed are
     listed as dependent_changes. GUID, host wall, placement, layer and classification are
     compared before/after. Never saves: use begin_model_task/finish_model_task.
