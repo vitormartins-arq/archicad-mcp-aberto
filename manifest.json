@@ -814,6 +814,10 @@
     {
       "name": "save_layouts_as_pdf",
       "description": "Preview and save layouts as one merged PDF without using the Publisher."
+    },
+    {
+      "name": "set_layout_numbering",
+      "description": "Preview and edit native custom or automatic numbering on existing layouts."
     }
   ],
   "compatibility": {

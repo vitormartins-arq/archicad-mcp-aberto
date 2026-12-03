@@ -2293,8 +2293,9 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
     ) -> dict:
         """Preview moving up to 50 items: in the View Map, views and folders into a folder;
         in the Layout Book, layouts and subsets into a subset or the top of the book.
-        item and folder are names or GUIDs (a repeated name needs the GUID). An item
-        already in the folder, or a folder into itself, is refused. Apply with explicit
+        item and folder are names or GUIDs (a repeated name needs the GUID).
+        Pass folder=null for the Layout Book root. A move into the current parent or into
+        the item itself is refused. Apply with explicit
         port and single-use token; one move at a time, each read back. Requires Tapir.
         Never saves."""
         return await navigator_moves_tool.move_navigator_items(
@@ -2817,6 +2818,22 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         results. One Undo batch; never imports or saves a project."""
         return await object_replacement.replace_object_libraries(
             client_of(ctx), replacements, port, dry_run, confirmation_token
+        )
+
+    @mcp.tool(annotations=WRITE)
+    async def set_layout_numbering(
+        ctx: Context,
+        changes: list[layout_book_tool.LayoutNumberingChange],
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Switch up to 20 existing layouts to automatic numbering or set custom IDs.
+        Use Layout Book Navigator GUIDs. Apply with explicit port and single-use token.
+        Automatic mode inherits existing numbering settings. Requires Tapir. Never saves.
+        """
+        return await layout_book_tool.set_layout_numbering(
+            client_of(ctx), changes, port, dry_run, confirmation_token
         )
 
     return mcp

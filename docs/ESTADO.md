@@ -1,5 +1,8 @@
 # Estado atual
 
+- Layout Book: added native custom/automatic numbering for existing layouts and
+  explicit root moves with subset subtree readback. Archicad acceptance is pending.
+
 - **PR #95 / 24 November 2026:** integrated current main into the GDL parameter branch, preserving newer tools and R18 distribution metadata. Resolved documentation, tool count and combined test coverage conflicts. 3,523 offline tests passed; Ruff check and format check passed. Revision advanced to R19. Active MCP connection unchanged; live acceptance pending.
 
 - **Section dimension association fixed / 18 November 2026:** the loss of association

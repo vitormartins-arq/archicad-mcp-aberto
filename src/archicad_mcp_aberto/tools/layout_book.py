@@ -10,11 +10,12 @@ under its parent. Never saves.
 from __future__ import annotations
 
 from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from archicad_mcp_aberto.connection import ArchicadClient, ArchicadError, TapirError
-from archicad_mcp_aberto.tools import documents, navigator, write
+from archicad_mcp_aberto.tools import documents, navigator, solids, write
 
 MAX_SUBSETS = 20
 Text = Annotated[str, Field(min_length=1, max_length=255)]
@@ -158,4 +159,154 @@ async def create_layout_subsets(
         "create_layout_subsets",
         planner_override=_plan,
         dispatcher_override=_dispatch,
+    )
+
+
+class LayoutNumberingChange(write.InputModel):
+    layout_guid: str
+    mode: Literal["automatic", "custom"]
+    custom_id: Text | None = None
+
+    @field_validator("layout_guid")
+    @classmethod
+    def canonical_guid(cls, value: str) -> str:
+        return str(UUID(value)).upper()
+
+    @model_validator(mode="after")
+    def check_mode(self):
+        if self.mode == "custom":
+            if self.custom_id is None or not self.custom_id.strip():
+                raise ValueError("Custom numbering needs a nonblank custom_id.")
+        elif self.custom_id is not None:
+            raise ValueError("Automatic numbering uses the existing Layout Book settings.")
+        return self
+
+
+async def _numbering_settings(client, port, guids, timeout=None):
+    result = await client.tapir(
+        port,
+        "GetLayoutSettings",
+        {"layoutDatabaseIds": [{"navigatorItemId": {"guid": guid}} for guid in guids]},
+        timeout=timeout,
+    )
+    rows = result.get("layoutSettings")
+    if not isinstance(rows, list) or len(rows) != len(guids):
+        raise ValueError("Unexpected GetLayoutSettings response.")
+    return rows
+
+
+async def _numbering_plan(client, changes, port, operation):
+    port, target, _ = await write._context(client, port)
+    guids = [change.layout_guid for change in changes]
+    if len(guids) != len(set(guids)):
+        raise ValueError("Each layout may be changed only once.")
+    layouts = {
+        row["guid"]: row
+        for row in await navigator._view_tree(client, port, "LayoutBook")
+        if row["type"] == "LayoutItem"
+    }
+    if missing := set(guids) - layouts.keys():
+        raise ValueError(f"Unknown or non-layout Navigator GUIDs: {sorted(missing)}.")
+    settings = await _numbering_settings(client, port, guids)
+    items = []
+    for guid, change, current in zip(guids, changes, settings, strict=True):
+        if not isinstance(current, dict) or (
+            not isinstance(current.get("customLayoutNumbering"), bool)
+            or not isinstance(current.get("customLayoutNumber"), str)
+        ):
+            raise ValueError(f"Cannot read native layout numbering for {guid}.")
+        requested = {"customLayoutNumbering": change.mode == "custom"}
+        if change.custom_id is not None:
+            requested["customLayoutNumber"] = change.custom_id
+        before = {key: current[key] for key in ("customLayoutNumbering", "customLayoutNumber")}
+        items.append(
+            {
+                "name": layouts[guid]["name"],
+                "layout_guid": guid,
+                "before": before,
+                "requested": requested,
+                "status": "unchanged" if requested.items() <= before.items() else "ready",
+            }
+        )
+    return {"operation": operation, "target": target, "items": items}
+
+
+async def _numbering_dispatch(client, receipt):
+    items = []
+    for item in receipt["items"]:
+        if item["status"] == "unchanged":
+            item.update(status="verified", after=item["before"], changed=False)
+        else:
+            items.append(item)
+    if not items:
+        return
+    port, timeout = receipt["target"]["port"], receipt["write_timeout_seconds"]
+    payload = [
+        {"layoutNavigatorItemId": {"guid": item["layout_guid"]}, **item["requested"]}
+        for item in items
+    ]
+    result = await solids._results(
+        client, port, "SetLayoutSettings", {"layoutsData": payload}, timeout
+    )
+    results = result.get("executionResults") if isinstance(result, dict) else None
+    if isinstance(result, dict) and result.get("success") is False:
+        for item in items:
+            item.update(status="failed", error=result["error"])
+        return
+    if (
+        not isinstance(results, list)
+        or len(results) != len(items)
+        or any(
+            not isinstance(row, dict) or not isinstance(row.get("success"), bool) for row in results
+        )
+    ):
+        for item in items:
+            item.update(status="unknown", error=result)
+        receipt["warning"] = "Outcome is unknown. Read the layouts before making further changes."
+        return
+    for item, row in zip(items, results, strict=True):
+        item.update(status="unverified" if row["success"] else "failed", write_response=row)
+    applied = [item for item in items if item["status"] == "unverified"]
+    if not applied:
+        return
+    try:
+        readback = await _numbering_settings(
+            client, port, [item["layout_guid"] for item in applied], timeout
+        )
+    except (ArchicadError, ValueError) as exc:
+        receipt["verification_error"] = str(exc)
+        return
+    for item, row in zip(applied, readback, strict=True):
+        item["after"] = row
+        if not isinstance(row, dict) or "error" in row:
+            continue
+        item["mismatches"] = [
+            key
+            for key, value in item["requested"].items()
+            if type(row.get(key)) is not type(value) or row.get(key) != value
+        ]
+        item["status"] = "verification_failed" if item["mismatches"] else "verified"
+
+
+async def set_layout_numbering(
+    client: ArchicadClient,
+    changes: list[dict | LayoutNumberingChange],
+    port: int | None = None,
+    dry_run: bool = True,
+    confirmation_token: str | None = None,
+) -> dict:
+    """Preview/apply native custom IDs or automatic numbering on existing layouts."""
+    if not 1 <= len(changes) <= MAX_SUBSETS:
+        raise ValueError(f"Pass between 1 and {MAX_SUBSETS} layout changes.")
+    validated = [LayoutNumberingChange.model_validate(change) for change in changes]
+    return await write._write(
+        client,
+        validated,
+        port,
+        dry_run,
+        confirmation_token,
+        "set_layout_numbering",
+        planner_override=_numbering_plan,
+        dispatcher_override=_numbering_dispatch,
+        completion_note="No project was saved. Review numbering in the receipt.",
     )
