@@ -25,10 +25,10 @@ from archicad_mcp_aberto.tools import (
     drafting,
     edit,
     element_structure,
+    favorite_metadata,
     favorites,
     floor_backgrounds,
     gateway,
-    favorite_metadata,
     groups,
     hotlinks,
     ifc,
@@ -315,9 +315,12 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
 
     @mcp.tool(annotations=READ_ONLY)
     async def get_favorite_metadata(
-        ctx: Context, name: str, element_type: str = "Wall", port: int | None = None
+        ctx: Context,
+        name: str,
+        element_type: Literal["Wall", "Slab"] = "Wall",
+        port: int | None = None,
     ) -> dict:
-        """Read one existing Wall favorite's layer, classifications and structural role."""
+        """Read one existing Wall or Slab favorite's layer, classifications and structural role."""
         return await favorite_metadata.get_favorite_metadata(
             client_of(ctx), name, element_type, port
         )
@@ -330,7 +333,7 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         dry_run: bool = True,
         confirmation_token: str | None = None,
     ) -> dict:
-        """Patch layer/classification/optional structural function of an existing Wall favorite.
+        """Patch layer, classification or structural function of an existing Wall or Slab favorite.
 
         Native masked change; preview/token, verified PLN backup and independent read-back.
         No temporary element or cached profile source. Requires matching companion candidate.

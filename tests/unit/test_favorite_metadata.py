@@ -94,12 +94,15 @@ async def test_preview_has_no_backup_or_mutation(native):
         {"layer_guid": NEW_LAYER, "classification": {"system_guid": SYSTEM, "item_guid": NEW_ITEM}},
     ],
 )
-async def test_patch_checkpoint_readback_and_save(native, patch):
+@pytest.mark.parametrize("element_type", ["Wall", "Slab"])
+async def test_patch_checkpoint_readback_and_save(native, patch, element_type):
     c, state, writes, backup, save = native
-    request = {"name": state["name"], **patch}
+    state["elementType"] = element_type
+    request = {"name": state["name"], "element_type": element_type, **patch}
     p = await fm.edit_favorite_metadata(c, request, 19725)
     result = await fm.edit_favorite_metadata(c, request, 19725, False, p["confirmation_token"])
     assert result["status"] == "verified" and len(writes) == 1
+    assert writes[0]["elementType"] == element_type
     assert state["folder"] == ["Walls", "Structure"]
     assert backup.await_count == save.await_count == 2
     with pytest.raises(ValueError, match="consumed"):

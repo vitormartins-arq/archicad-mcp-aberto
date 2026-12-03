@@ -6,6 +6,7 @@ import asyncio
 import time
 from copy import deepcopy
 from dataclasses import dataclass, field
+from typing import Literal
 from uuid import uuid4
 from weakref import WeakKeyDictionary
 
@@ -23,15 +24,15 @@ class Classification(write.InputModel):
 
 class FavoritePatch(write.InputModel):
     name: str
-    element_type: str = "Wall"
+    element_type: Literal["Wall", "Slab"] = "Wall"
     layer_guid: str | None = None
     classification: Classification | None = None
     structural_function_guid: str | None = None
 
     @model_validator(mode="after")
     def checked(self):
-        if self.element_type != "Wall" or not self.name.strip() or self.name != self.name.strip():
-            raise ValueError("An exact existing Wall favorite name is required.")
+        if not self.name.strip() or self.name != self.name.strip():
+            raise ValueError("An exact existing favorite name is required.")
         if not any((self.layer_guid, self.classification, self.structural_function_guid)):
             raise ValueError("Request at least one metadata change.")
         for value in (self.layer_guid, self.structural_function_guid):
@@ -66,8 +67,8 @@ _states: WeakKeyDictionary = WeakKeyDictionary()
 
 
 async def get_favorite_metadata(client, name, element_type="Wall", port=None):
-    if element_type != "Wall" or not isinstance(name, str) or not name.strip():
-        raise ValueError("Only an exact existing Wall favorite is supported initially.")
+    if element_type not in ("Wall", "Slab") or not isinstance(name, str) or not name.strip():
+        raise ValueError("An exact existing Wall or Slab favorite is required.")
     port = await resolve_port(client, port)
     state = await grids._addon(
         client, port, "GetFavoriteMetadata", {"name": name, "elementType": element_type}
