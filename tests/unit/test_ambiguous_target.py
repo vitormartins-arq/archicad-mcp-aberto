@@ -121,6 +121,7 @@ INPUTS = {
     "list_publisher_sets": {},
     "get_publisher_set_items": {"publisher_set_name": "PDF"},
     "list_layouts": {},
+    "delete_layouts": {"layout_guids": [GUID]},
     "save_layouts_as_pdf": {
         "layout_guids": [GUID],
         "output_folder": str(Path.cwd()),
@@ -827,6 +828,7 @@ async def test_explicit_port_reaches_only_requested_instance(name, port):
             "finish_model_task",
             "create_camera_paths_from_views",
             "save_layouts_as_pdf",
+            "delete_layouts",
         }:
             from archicad_mcp_aberto.connection import AddOnError
 
