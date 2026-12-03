@@ -1,5 +1,9 @@
 # Estado atual
 
+- **Level dimension preview / 3 December 2026:** expose the native preview
+  failure message, SDK code and stage when present. No write is dispatched.
+  The reported ceiling favorite failure still needs a native reproduction.
+
 - **Suspend Groups / 24 November 2026:** added `get_suspend_groups` and
   `set_suspend_groups` with strict snapshot/token, independent read-back and an explicit
   restoration value. No ungrouping or expansion of edit GUIDs. Matching native companion

@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import Field, field_validator
 
 from archicad_mcp_aberto.connection import ArchicadError, resolve_port
+from archicad_mcp_aberto.connection.errors import AddOnError
 from archicad_mcp_aberto.tools import grids, write
 
 
@@ -59,9 +60,26 @@ async def get_level_dimensions(
 
 async def _plan(client, dimensions, port, operation):
     port = await resolve_port(client, port)
-    native = await grids._addon(
-        client, port, "PlanLevelDimensions", {"dimensions": [payload(d) for d in dimensions]}
-    )
+    try:
+        native = await grids._addon(
+            client, port, "PlanLevelDimensions", {"dimensions": [payload(d) for d in dimensions]}
+        )
+    except AddOnError as exc:
+        detail = exc.detail if isinstance(exc.detail, dict) else {}
+        diagnostic = detail.get("diagnostic")
+        diagnostic = diagnostic if isinstance(diagnostic, dict) else {}
+        message = detail.get("message") or str(exc)
+        qualifiers = [
+            str(value)
+            for value in (diagnostic.get("stage"), detail.get("code", exc.code))
+            if value is not None
+        ]
+        suffix = f" ({', '.join(qualifiers)})" if qualifiers else ""
+        raise AddOnError(
+            f"Level dimension preview: {message}{suffix}",
+            detail.get("code", exc.code),
+            exc.detail,
+        ) from exc
     rows = native.get("items")
     if (
         not isinstance(rows, list)

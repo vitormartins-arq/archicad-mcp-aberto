@@ -5,6 +5,7 @@ from copy import deepcopy
 import pytest
 
 from archicad_mcp_aberto.connection import ArchicadClient, ArchicadError
+from archicad_mcp_aberto.connection.errors import AddOnError
 from archicad_mcp_aberto.tools import level_dimensions as levels
 from tests.unit.fake_archicad import FakeArchicad, fake_transport
 
@@ -55,6 +56,15 @@ def native(tmp_path, monkeypatch):
         assert port == 19723
         control["calls"].append((name, deepcopy(params)))
         if name == "PlanLevelDimensions":
+            if control["mode"] == "preview_error":
+                raise AddOnError(
+                    "Add-on error in PlanLevelDimensions.",
+                    detail={
+                        "code": -2130313112,
+                        "message": "Native preview failed.",
+                        "diagnostic": {"stage": "read_favorite"},
+                    },
+                )
             return deepcopy(plan)
         if name == "CreateLevelDimensions":
             assert params["expectedPlan"] == plan
@@ -230,3 +240,12 @@ async def test_invalid_native_data_refused(native):
     async with client() as c:
         with pytest.raises(ValueError, match="nonfinite"):
             await levels.create_level_dimensions(c, [REQUEST], 19723)
+
+
+async def test_native_preview_reports_reason_and_never_dispatches_write(native):
+    native["mode"] = "preview_error"
+    async with ArchicadClient(transport=fake_transport(FakeArchicad(19723))) as client:
+        with pytest.raises(AddOnError, match=r"read_favorite, -2130313112") as caught:
+            await levels.create_level_dimensions(client, [REQUEST], 19723)
+    assert caught.value.detail["diagnostic"]["stage"] == "read_favorite"
+    assert [name for name, _ in native["calls"]] == ["PlanLevelDimensions"]
