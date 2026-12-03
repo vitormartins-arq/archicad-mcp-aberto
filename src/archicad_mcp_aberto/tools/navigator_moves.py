@@ -28,12 +28,12 @@ MAPS = {
 
 class Move(write.InputModel):
     item: Text
-    folder: Text
+    folder: Text | None
 
     @field_validator("item", "folder")
     @classmethod
-    def trimmed(cls, value: str) -> str:
-        if value != value.strip():
+    def trimmed(cls, value: str | None) -> str | None:
+        if value is not None and value != value.strip():
             raise ValueError("must not start or end with spaces.")
         return value
 
@@ -80,7 +80,12 @@ async def _plan(client, requests, port, operation):
     items, seen = [], set()
     for index, move in enumerate(request.moves):
         item = _pick(items_rows, move.item, "item", index)
-        folder = _pick(folder_rows, move.folder, "folder", index)
+        if move.folder is None:
+            if not root_ok:
+                raise ValueError("A null folder targets only the Layout Book root.")
+            folder = tree[0]
+        else:
+            folder = _pick(folder_rows, move.folder, "folder", index)
         if item["guid"] in seen:
             raise ValueError(f"Move {index}: {item['name']!r} is moved twice.")
         seen.add(item["guid"])
@@ -106,6 +111,28 @@ async def _plan(client, requests, port, operation):
     return {"operation": operation, "target": target, "map_id": map_id, "items": items}
 
 
+def _subtree_links(tree: list[dict], root_guid: str) -> list[dict]:
+    """Record the ordered subtree's identity and any source links exposed by Tapir."""
+    subtree = []
+    root_depth = None
+    for row in tree:
+        if row["guid"] == root_guid:
+            root_depth = row["depth"]
+        elif root_depth is None:
+            continue
+        elif row["depth"] <= root_depth:
+            break
+        subtree.append(
+            {
+                "guid": row["guid"],
+                "type": row["type"],
+                "parent_guid": None if row["guid"] == root_guid else row["parent_guid"],
+                "source_guid": row.get("source_guid"),
+            }
+        )
+    return subtree
+
+
 async def _dispatch(client, receipt):
     items, port = receipt["items"], receipt["target"]["port"]
     timeout = receipt["write_timeout_seconds"]
@@ -113,6 +140,16 @@ async def _dispatch(client, receipt):
     for index, item in enumerate(items):
         if not await write._guard_sequential_context(client, receipt, index):
             return
+        guid = item["parameters"]["navigatorItemIdToMove"]["guid"]
+        if item["type"] == "SubSetItem":
+            try:
+                before = await navigator._view_tree(client, port, receipt["map_id"], timeout)
+                item["subtree_before"] = _subtree_links(before, guid)
+                if not item["subtree_before"]:
+                    raise ValueError("Subset is missing from the Layout Book.")
+            except (ArchicadError, ValueError) as exc:
+                item.update(status="failed", not_attempted=True, error=str(exc))
+                continue
         raw = await solids._results(client, port, "MoveNavigatorItem", item["parameters"], timeout)
         if not isinstance(raw, dict) or not isinstance(raw.get("success"), bool):
             item.update(status="unknown", error=raw if isinstance(raw, str) else str(raw))
@@ -126,19 +163,26 @@ async def _dispatch(client, receipt):
             continue
         item["status"] = "unverified"
         try:
-            rows = {r["guid"]: r for r in await navigator._view_tree(
-                client, port, receipt["map_id"], timeout)}  # fmt: skip
+            tree = await navigator._view_tree(client, port, receipt["map_id"], timeout)
+            rows = {r["guid"]: r for r in tree}
         except (ArchicadError, ValueError) as exc:
             receipt["verification_error"] = str(exc)
             continue
-        guid = item["parameters"]["navigatorItemIdToMove"]["guid"]
         row = rows.get(guid)
         item["after"] = row
         wanted = item["parameters"]["parentNavigatorItemId"]["guid"]
-        ok = row is not None and row["parent_guid"] == wanted
-        item["status"] = "verified" if ok else "verification_failed"
-        if not ok:
-            item["mismatches"] = ["missing" if row is None else "folder"]
+        mismatches = []
+        if row is None:
+            mismatches.append("missing")
+        elif row["parent_guid"] != wanted:
+            mismatches.append("folder")
+        if "subtree_before" in item:
+            item["subtree_after"] = _subtree_links(tree, guid)
+            if item["subtree_after"] != item["subtree_before"]:
+                mismatches.append("subtree")
+        item["status"] = "verification_failed" if mismatches else "verified"
+        if mismatches:
+            item["mismatches"] = mismatches
 
 
 async def move_navigator_items(

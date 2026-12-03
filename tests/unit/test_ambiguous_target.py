@@ -308,6 +308,7 @@ INPUTS = {
         ]
     },
     "create_layout_subsets": {"subsets": [{"name": "Executivo"}]},
+    "set_layout_numbering": {"changes": [{"layout_guid": GUID, "mode": "automatic"}]},
     "create_solid_operations": {"links": [{"target_guid": GUID, "operator_guid": PROP}]},
     "trim_to_roof": {"element_guids": [GUID], "roof_guid": PROP},
     "remove_solid_operations": {"links": [{"target_guid": GUID, "operator_guid": PROP}]},
@@ -936,6 +937,7 @@ async def test_explicit_port_reaches_only_requested_instance(name, port):
             "finish_model_task",
             "create_camera_paths_from_views",
             "save_layouts_as_pdf",
+            "set_layout_numbering",
         }:
             from archicad_mcp_aberto.connection import AddOnError
 
