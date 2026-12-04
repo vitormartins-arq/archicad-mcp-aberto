@@ -242,10 +242,11 @@ def test_witness_node_codes_keep_the_dimension_associative():
     wall = {"x": 1.0, "y": 3.5, "in_index": 1, "node_type": 2102, "sub_type": 5, "suppl_un_id": 0}
     slab = {"x": 1.0, "y": 0.02, "in_index": 10, "node_type": 0, "sub_type": 0, "suppl_un_id": 4}
     bare = {"x": 1.0, "y": 0.0, "in_index": 3, "node_type": 0, "sub_type": 0, "suppl_un_id": 0}
-    assert tool._node(wall, "top") == {"inIndex": 1, "nodeType": 2102, "nodeStatus": 5}
-    assert tool._node(slab, "top") == {"supplUnId": 4, "nodeType": 2100, "nodeStatus": 32}
-    assert tool._node(slab, "bottom")["nodeStatus"] == 16
-    assert tool._node(bare, "top") is None
+    assert tool._node(wall, "top", "Wall") == {"inIndex": 1, "nodeType": 2102, "nodeStatus": 5}
+    assert tool._node(slab, "top", "Slab") == {"supplUnId": 4, "nodeType": 2100, "nodeStatus": 32}
+    assert tool._node(slab, "bottom", "Slab")["nodeStatus"] == 16
+    assert tool._node(bare, "top", "Slab") is None
+    assert tool._node(slab, "top", "Wall") is None
 
 
 def test_pick_prefers_hotspots_with_a_node():
@@ -316,3 +317,19 @@ async def test_independent_dimension_readback_failure_is_unverified(monkeypatch)
     assert result["items"][0]["status"] == "unverified"
     assert "independently list" in result["verification_error"]
     assert fake.own_addon_calls.count("CreateSectionDimensions") == 1
+
+
+@pytest.mark.parametrize("kind", ["Object", "Lamp"])
+def test_gdl_section_hotspots_are_not_previewed_as_persistent_witnesses(kind):
+    point = tool.SectionPoint(element_guid=SLAB, at="top")
+    entry = {
+        "type": kind,
+        "section_elements": [
+            {
+                "guid": FINISH,
+                "hotspots": [{"x": 1.0, "y": 2.0, "suppl_un_id": 123}],
+            }
+        ],
+    }
+    with pytest.raises(ValueError, match="no verified persistent GDL witness"):
+        tool._pick(point, entry, 1.0, "Dimension 0")
