@@ -215,7 +215,7 @@ HOTS_ZMIN = 16
 HOTS_ZMAX = 32
 
 
-def _node(hotspot: dict, at: str) -> dict | None:
+def _node(hotspot: dict, at: str, parent_type: str | None) -> dict | None:
     """Node fields for a hotspot, or None when the hotspot cannot hold an association."""
     node_type = hotspot.get("node_type") or 0
     if node_type:
@@ -226,7 +226,7 @@ def _node(hotspot: dict, at: str) -> dict | None:
             "nodeStatus": hotspot.get("sub_type") or 0,
         }
     vertex = hotspot.get("suppl_un_id") or 0
-    if vertex:
+    if vertex and parent_type == "Slab":
         # Slabs: the hotspot carries the polygon vertex ID; the plane is top or bottom.
         return {
             "supplUnId": vertex,
@@ -240,6 +240,12 @@ def _pick(point: SectionPoint, entry: dict, station: float, label: str) -> dict:
     """The hotspot at the element's top or bottom in the view, nearest the station.
 
     Hotspots that carry a node are preferred, so the dimension stays associative."""
+    parent_type = entry.get("type")
+    if parent_type in {"Object", "Lamp"}:
+        raise ValueError(
+            f"{label}: {point.element_guid} ({parent_type}) has no verified persistent GDL "
+            "witness in this section. No static substitute was generated."
+        )
     candidates = [
         (section_element["guid"], h)
         for section_element in entry["section_elements"]
@@ -251,9 +257,9 @@ def _pick(point: SectionPoint, entry: dict, station: float, label: str) -> dict:
     extreme = (max if point.at == "top" else min)(h["y"] for _, h in candidates)
     near = station if point.near_x is None else point.near_x
     level = [(g, h) for g, h in candidates if abs(h["y"] - extreme) <= TOLERANCE]
-    linked = [(g, h) for g, h in level if _node(h, point.at)]
+    linked = [(g, h) for g, h in level if _node(h, point.at, parent_type)]
     guid, hotspot = min(linked or level, key=lambda c: abs(c[1]["x"] - near))
-    node = _node(hotspot, point.at)
+    node = _node(hotspot, point.at, parent_type)
     witness = {"sectionElementId": {"guid": guid}, **(node or {})}
     witness["location"] = {"x": hotspot["x"], "y": hotspot["y"]}
     return {
