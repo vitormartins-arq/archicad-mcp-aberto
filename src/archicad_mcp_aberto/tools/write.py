@@ -24,7 +24,11 @@ from weakref import WeakKeyDictionary
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from archicad_mcp_aberto.connection import ArchicadClient, ArchicadError, resolve_port
+from archicad_mcp_aberto.connection import (
+    ArchicadClient,
+    ArchicadError,
+    resolve_port_with_product_info,
+)
 from archicad_mcp_aberto.tools.read import _library_inventory, element_ids, get_bounding_boxes
 
 Positive = Annotated[float, Field(gt=0)]
@@ -810,11 +814,9 @@ async def _context(client: ArchicadClient, port: int | None) -> tuple[int, dict,
 async def _context_with_inventory(
     client: ArchicadClient, port: int | None
 ) -> tuple[int, dict, list[str]]:
-    if port is None:
-        port = await resolve_port(client, port)
+    port, product = await resolve_port_with_product_info(client, port)
+    if not product:
         product = await client.command(port, "GetProductInfo")
-    else:
-        product = await client.command(port, "GetProductInfo", timeout=client.probe_timeout)
     project = await client.tapir(port, "GetProjectInfo")
     tapir = await client.tapir(port, "GetAddOnVersion")
     stories = await client.tapir(port, "GetStories")

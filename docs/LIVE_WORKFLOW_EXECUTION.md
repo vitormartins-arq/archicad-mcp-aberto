@@ -50,3 +50,25 @@ Reserve the last 20% of the time budget for view and layout checks and the autho
 - If a drawing or layout regresses, restore its last verified state where authorized and feasible.
   Otherwise record it as invalid with a reversible checkpoint. Do not publish a partial save or a
   layout that failed its checks.
+
+## Execution review
+
+In the 5 December 2026 review, two timed sessions lasted about 119 minutes combined.
+The tool log recorded 757 MCP calls and 42 failed calls. A single room received
+partial annotation, and the first placed-drawing pilot did not pass layout QA.
+The failures included repeated axis-dimension attempts, a frame that regressed
+after a refresh, invented identifiers rejected by the API, and fragmented image
+transfer. The session used a working view capture while separate layout capture
+was unavailable. These are workflow counts and observations, not measurements of
+MCP response latency. The gates above address each observed failure mode.
+
+## Open implementation work
+
+1. Record the pilot, target identity and failure family in a shared execution ledger.
+   Enforce the QA cutoff and require an accepted layout checkpoint before repetition
+   or publication. Use the task's measured tolerances.
+2. Deliver capture evidence directly as one image artifact and bound any fallback transfer.
+3. In a disposable PLN, reproduce dimensions using native witness descriptors for interior
+   elevation proxies. Verify ownership, association after rebuild, and Undo. The generic
+   linear-dimension command cannot currently express the full descriptors accepted by
+   the section-dimension command. This alone does not establish the cause of BADPARS.

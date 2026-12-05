@@ -1,5 +1,10 @@
 # Estado atual
 
+- **Operation-scoped discovery / 5 December 2026:** write planning reuses a
+  successful product probe both with an explicit port and after discovery.
+  If a legacy discovery result has no product data, the planner queries again.
+  There is no cross-operation cache or observed live latency result.
+
 - **MCP execution instructions / 5 December 2026:** the server exports the live workflow
   gates on initialization. This is agent guidance, pending a cross-client execution ledger.
 
