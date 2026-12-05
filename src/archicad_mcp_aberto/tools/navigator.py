@@ -216,11 +216,24 @@ async def _view_plan(client, entries, port, operation):
                     }
                 ]
             }
-        key = (entry.parent_guid, item_type, name.casefold())
-        if key in seen or any(
-            (r["parent_guid"], r["type"], r["name"].casefold()) == key for r in tree
-        ):
-            raise ValueError("An item with this name and type already exists under that parent.")
+        if folders:
+            key = (entry.parent_guid, name.casefold())
+            exists = any(
+                r["parent_guid"] == entry.parent_guid
+                and r["type"] == "FolderItem"
+                and r["name"].casefold() == key[1]
+                for r in tree
+            )
+            duplicate_message = "A folder with this name already exists under that parent."
+        else:
+            key = (entry.parent_guid, entry.source_guid)
+            exists = any(
+                r["parent_guid"] == entry.parent_guid and r.get("source_guid") == entry.source_guid
+                for r in tree
+            )
+            duplicate_message = "A view of this source already exists under that parent."
+        if key in seen or exists:
+            raise ValueError(duplicate_message)
         seen.add(key)
         item = {
             "index": index,

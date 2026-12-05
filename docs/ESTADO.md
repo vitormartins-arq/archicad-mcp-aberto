@@ -1,5 +1,11 @@
 # Estado atual
 
+- **View Map clone identity / 5 December 2026:** duplicate prevention uses the
+  Project Map source GUID and the destination parent GUID, so distinct interior
+  elevation segments can share a name. The read-back still verifies each
+  source link and ID. Offline coverage includes four same-name viewpoints and
+  a repeat of the same source. Live validation in a disposable PLN is pending.
+
 - **PR #95 / 24 November 2026:** integrated current main into the GDL parameter branch, preserving newer tools and R18 distribution metadata. Resolved documentation, tool count and combined test coverage conflicts. 3,523 offline tests passed; Ruff check and format check passed. Revision advanced to R19. Active MCP connection unchanged; live acceptance pending.
 
 - **Section dimension association fixed / 18 November 2026:** the loss of association

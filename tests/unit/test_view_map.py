@@ -99,6 +99,39 @@ async def test_maximum_twenty_folder_batch():
     assert fake.tapir_calls.count("CreateViewMapFolder") == 20
 
 
+async def test_clone_four_same_name_interior_elevations_into_one_folder():
+    fake = model(19723)
+    project_root = fake.navigator_trees["ProjectMap"]
+    template = project_root["children"][0]
+    entries_by_source = []
+    for index in range(1, 5):
+        child = deepcopy(template)
+        node = child["navigatorItem"]
+        source = f"99999999-9999-4999-8999-{index:012d}"
+        node.update(
+            navigatorItemId={"guid": source},
+            name="Banheiro",
+            type="InteriorElevationItem",
+            uiId=f"{index:02d}",
+        )
+        project_root["children"].append(child)
+        entries_by_source.append({"parent_guid": FOLDER, "source_guid": source})
+
+    async with ArchicadClient(transport=fake_transport(fake)) as client:
+        preview = await navigator.clone_to_view_map(client, entries_by_source, 19723)
+        result = await navigator.clone_to_view_map(
+            client, entries_by_source, 19723, False, preview["confirmation_token"]
+        )
+        with pytest.raises(ValueError, match="this source already exists"):
+            await navigator.clone_to_view_map(client, entries_by_source, 19723)
+
+    assert result["counts"]["verified"] == 4
+    assert [item["after"]["source_guid"] for item in result["items"]] == [
+        entry["source_guid"] for entry in entries_by_source
+    ]
+    assert [item["after"]["uiId"] for item in result["items"]] == ["01", "02", "03", "04"]
+
+
 async def test_maximum_twenty_clone_batch():
     fake = model(19723)
     project_root = fake.navigator_trees["ProjectMap"]
