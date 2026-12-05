@@ -72,6 +72,18 @@ async def test_apply_moves_and_verifies_each_box(receipt_directory):
     assert "Undo" in result["note"]
 
 
+async def test_explicit_move_preview_reuses_product_and_inventory_reads():
+    fake = model()
+    async with client(fake) as c:
+        await write._move_plan(
+            c, [write.ElementMove.model_validate(move())], 19723, "move_elements"
+        )
+    commands = [request["command"] for request in fake.command_requests]
+    # The context and the existing 2D/3D bounding-box checks each probe once.
+    assert commands.count("API.GetProductInfo") == 3
+    assert commands.count("API.GetAllElements") == 1
+
+
 @pytest.mark.parametrize(
     "bad",
     [

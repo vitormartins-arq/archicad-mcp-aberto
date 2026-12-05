@@ -1,5 +1,9 @@
 # Estado atual
 
+- **Write-plan request counts / 5 December 2026:** an explicit port uses its
+  product probe for the write context, and move planning reuses the inventory
+  used for the target digest. Later context checks still obtain fresh data.
+
 - **Live workflow execution / 5 December 2026:** added readiness and one-room pilot gates,
   a bounded retry rule, and separate saved-view and placed-drawing acceptance checks.
   Partial project saves and approved publications have distinct outcomes.
