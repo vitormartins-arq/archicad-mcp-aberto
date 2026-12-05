@@ -109,8 +109,23 @@ Archicad MCP (read tools and safe wall and slab creation).
 - To change an existing element: get_element_capabilities, inspect_element_parameters,
   then set_element_parameters (GDL/marker) or the modify_* tool it names. Use only the
   parameter names and options the inspection returns; never invent them.
-- Receipts are local. No tool saves the Archicad project. After any unknown outcome,
-  inspect the model before preparing a new plan; never blindly retry a write.
+- Receipts are local. Save only within the authorized scope using the project save
+  workflow. After an unknown outcome, reconcile the original target and receipt
+  before any further write.
+- For workflows repeated across rooms, views or layouts, confirm the port, project
+  identity and active database. Use GUIDs read or selected in that context. Keep one
+  executor per live project. Read the actual template view and placed drawing and
+  record measured positions, reference levels and applicable tolerances.
+- Validate one complete pilot before repeating: write, read back after commit,
+  inspect the saved view and its placed drawing separately, and verify the save
+  receipt. Recheck affected links and frames after refresh or reopen. A preview or
+  view image alone cannot verify a layout. Share a single verified image artifact
+  per check when possible; do not infer positions from a blank canvas.
+- Track failures by target, stage and failure family across MCP and native actions.
+  Allow one attempt plus one correction based on new evidence. If it still fails,
+  use a proven fallback or move to independent work. Preserve original errors.
+  Use the last 20% of the time budget for checks and an authorized save. Report
+  partial saves separately and do not publish a layout that failed validation.
 """
 
 READ_ONLY = {"readOnlyHint": True, "openWorldHint": False}

@@ -4,6 +4,9 @@ Use this protocol for coordinated Archicad work that repeats a workflow across r
 views, drawings, or layouts. Keep one executor per live PLN and delegate independent
 read-only checks with explicit project and file scope.
 
+The server exports the core rules in its MCP initialization instructions. These rules guide the
+executor. They do not implement a shared timer, retry ledger, or publication lock across clients.
+
 ## Readiness
 
 | Gate | Evidence required |

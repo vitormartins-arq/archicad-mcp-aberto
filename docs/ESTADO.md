@@ -1,5 +1,8 @@
 # Estado atual
 
+- **MCP execution instructions / 5 December 2026:** the server exports the live workflow
+  gates on initialization. This is agent guidance, pending a cross-client execution ledger.
+
 - **Write-plan request counts / 5 December 2026:** an explicit port uses its
   product probe for the write context, and move planning reuses the inventory
   used for the target digest. Later context checks still obtain fresh data.
