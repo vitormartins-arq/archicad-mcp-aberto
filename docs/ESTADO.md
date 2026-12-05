@@ -1,5 +1,9 @@
 # Estado atual
 
+- **Live workflow execution / 5 December 2026:** added readiness and one-room pilot gates,
+  a bounded retry rule, and separate saved-view and placed-drawing acceptance checks.
+  Partial project saves and approved publications have distinct outcomes.
+
 - **View Map clone identity / 5 December 2026:** duplicate prevention uses the
   Project Map source GUID and the destination parent GUID, so distinct interior
   elevation segments can share a name. The read-back still verifies each
