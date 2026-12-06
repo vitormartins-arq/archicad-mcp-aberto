@@ -49,6 +49,18 @@ async def tapir_state(client: ArchicadClient, port: int) -> dict[str, Any]:
     return {"tapir_loaded": True, "tapir_version": version.get("version")}
 
 
+async def _identify_instance(client: ArchicadClient, item: dict[str, Any]) -> None:
+    item.update(await tapir_state(client, item["port"]))
+    if not item.get("tapir_loaded"):
+        return
+    try:
+        project = await client.tapir(item["port"], "GetProjectInfo")
+    except ArchicadError:
+        return
+    item["project_name"] = project.get("projectName")
+    item["is_untitled"] = project.get("isUntitled")
+
+
 async def discover(client: ArchicadClient, *, identify: bool = True) -> list[dict[str, Any]]:
     """List reachable instances. With `identify`, add Tapir state and project name.
 
@@ -57,17 +69,9 @@ async def discover(client: ArchicadClient, *, identify: bool = True) -> list[dic
     """
     found = [i for i in await asyncio.gather(*(_probe(client, p) for p in client.ports)) if i]
     if identify:
-        for item in found:
-            if item["status"] != "ready":
-                continue
-            item.update(await tapir_state(client, item["port"]))
-            if item.get("tapir_loaded"):
-                try:
-                    project = await client.tapir(item["port"], "GetProjectInfo")
-                except ArchicadError:
-                    continue
-                item["project_name"] = project.get("projectName")
-                item["is_untitled"] = project.get("isUntitled")
+        await asyncio.gather(
+            *(_identify_instance(client, item) for item in found if item["status"] == "ready")
+        )
     return found
 
 

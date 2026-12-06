@@ -1,5 +1,13 @@
 # Estado atual
 
+- **Multi-instance discovery:** metadata and element counts are now collected
+  concurrently across independent Archicad ports. Each instance still receives
+  its own requests in order and the response retains discovery order. A small
+  disposable PLN on Tapir 1.7.3 measured median loopback request times of about
+  2 ms for product info, 11 ms for project info and View Map, 13 ms for stories,
+  and 40 ms for element inventory and selection (eight requests each). This is
+  a small-model baseline, without broad performance or large-project claims.
+
 - **Operation-scoped discovery / 5 December 2026:** write planning reuses a
   successful product probe both with an explicit port and after discovery.
   If a legacy discovery result has no product data, the planner queries again.

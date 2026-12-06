@@ -6,6 +6,7 @@ with Tapir 1.7.0.
 
 from __future__ import annotations
 
+import asyncio
 import math
 from typing import Any, Literal
 from uuid import UUID
@@ -54,17 +55,18 @@ def page_args(offset: int, limit: int, max_limit: int) -> None:
 
 async def discover_archicad(client: ArchicadClient) -> dict[str, Any]:
     found = await discover(client)
-    for item in found:
-        if item["status"] != "ready":
-            continue
+
+    async def add_counts(item: dict[str, Any]) -> None:
         try:
             all_elements = await client.command(item["port"], "GetAllElements")
             selected = await client.command(item["port"], "GetSelectedElements")
         except ArchicadError as exc:
             item["detail"] = str(exc)
-            continue
+            return
         item["element_count"] = len(all_elements.get("elements", []))
         item["selected_count"] = len(selected.get("elements", []))
+
+    await asyncio.gather(*(add_counts(item) for item in found if item["status"] == "ready"))
     return {"instances": found, "status": "connected" if found else "waiting_for_archicad"}
 
 
