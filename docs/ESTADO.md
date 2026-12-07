@@ -1,5 +1,10 @@
 # Estado atual
 
+- **Single-file view evidence:** `capture_view_image(output="file")` returns
+  one local PNG path without sending the encoded picture to the MCP client.
+  Inline PNG remains the default. The server instructions also reuse the existing
+  begin/finish model-task workflow for a single backup and save per authorized batch.
+
 - **Workflow capability lookup:** discovery accepts a workflow hint and checks
   command registration against the selected Archicad port without fetching
   the project inventory. Registration alone does not prove schema compatibility.

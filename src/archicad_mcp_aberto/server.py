@@ -112,6 +112,10 @@ Archicad MCP (read tools and safe wall and slab creation).
 - Receipts are local. Save only within the authorized scope using the project save
   workflow. After an unknown outcome, reconcile the original target and receipt
   before any further write.
+- For a batch of edits in one project, use begin_model_task once and finish_model_task
+  once around the verified batch. Keep the individual operation receipts.
+- If the client cannot display MCP images, ask capture_view_image for output="file"
+  and use the returned local path. Do not relay the encoded image in chunks.
 - For workflows repeated across rooms, views or layouts, confirm the port, project
   identity and active database. Use GUIDs read or selected in that context. Keep one
   executor per live project. Read the actual template view and placed drawing and
@@ -2439,13 +2443,18 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         ctx: Context,
         zoom: dict | None = None,
         port: int | None = None,
+        output: Literal["image", "file"] = "image",
     ) -> list:
         """Look at Archicad: return the active 2D window (plan, section, elevation,
         detail, worksheet) as a PNG, optionally zoomed to {xMin, yMin, xMax, yMax} in
         metres (the zoom is restored). Use it after every edit to check the result.
-        Never edits or saves. Needs the companion add-on (GetPlanWindowImage)."""
+        output="file" returns a PNG path on the server host instead of inline image data.
+        Never edits or saves the project. Needs the companion add-on (GetPlanWindowImage)."""
         result = await view_image.capture_view_image(client_of(ctx), zoom, port)
         data = base64.b64decode(result.pop("png_base64"))
+        if output == "file":
+            result["file_path"] = view_image.save_capture(data)
+            return [TextContent(type="text", text=json.dumps(result))]
         return [TextContent(type="text", text=json.dumps(result)), Image(data=data, format="png")]
 
     @mcp.tool(annotations=READ_ONLY)
