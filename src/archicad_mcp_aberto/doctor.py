@@ -24,9 +24,9 @@ async def _own_addon_state(client: ArchicadClient, port: int) -> dict[str, Any]:
         result = await client.command(port, "IsAddOnCommandAvailable", OWN_ADDON_PROBE)
     except ArchicadError as exc:
         return {"loaded": None, "detail": str(exc)}
-    available = result.get("isAvailable")
+    available = result.get("available")
     if not isinstance(available, bool):
-        return {"loaded": None, "detail": "Archicad returned no isAvailable flag."}
+        return {"loaded": None, "detail": "Archicad returned no available flag."}
     return {"loaded": available}
 
 

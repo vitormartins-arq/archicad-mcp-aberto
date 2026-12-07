@@ -12,7 +12,7 @@ class Client:
     ports = (19723, 19724)
 
     def __init__(self, available=True):
-        self.command = AsyncMock(return_value={"isAvailable": available})
+        self.command = AsyncMock(return_value={"available": available})
 
 
 async def test_ready_report_includes_optional_addon(monkeypatch):

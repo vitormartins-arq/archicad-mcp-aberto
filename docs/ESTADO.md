@@ -1,5 +1,12 @@
 # Estado atual
 
+- **R31 notebook acceptance / 7 December 2026:** Archicad 30 BRA build 3001
+  with Tapir 2.1.0 passed PNG capture to file, tokenized move and Undo, and cloning
+  same-name views with distinct source GUIDs in a disposable PLN. Discovery
+  took a median 2.705 s end to end. Command registration was indeterminate
+  because the parser expected the wrong JSON key; the fix now reads `available`
+  as the official Graphisoft client does. Live retest of that fix is pending.
+
 - **Single-file view evidence:** `capture_view_image(output="file")` returns
   one local PNG path without sending the encoded picture to the MCP client.
   Inline PNG remains the default. The server instructions also reuse the existing

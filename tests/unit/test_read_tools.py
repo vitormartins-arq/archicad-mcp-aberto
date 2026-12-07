@@ -32,7 +32,7 @@ def client(*instances):
 async def test_workflow_checks_the_target_without_reading_the_inventory():
     archicad = AsyncMock(spec=ArchicadClient)
     archicad.probe_timeout = 1
-    archicad.command.side_effect = [{"version": 30}, {"isAvailable": True}, {"isAvailable": False}]
+    archicad.command.side_effect = [{"version": 30}, {"available": True}, {"available": False}]
     archicad.tapir.return_value = {"projectName": "Disposable"}
 
     result = await read.workflow_capabilities(archicad, "views", 19725)

@@ -98,7 +98,7 @@ async def workflow_capabilities(client: ArchicadClient, workflow: str, port: int
                 "IsAddOnCommandAvailable",
                 {"addOnCommandId": {"commandNamespace": namespace, "commandName": command}},
             )
-            available = result.get("isAvailable")
+            available = result.get("available")
             check["registered"] = available if isinstance(available, bool) else None
         except ArchicadError as exc:
             check.update(registered=None, error=str(exc))
