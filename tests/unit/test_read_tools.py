@@ -1,3 +1,5 @@
+from unittest.mock import AsyncMock
+
 import pytest
 
 from archicad_mcp_aberto.connection import ArchicadClient
@@ -25,6 +27,23 @@ def model(**kw):
 
 def client(*instances):
     return ArchicadClient(transport=fake_transport(*instances))
+
+
+async def test_workflow_checks_the_target_without_reading_the_inventory():
+    archicad = AsyncMock(spec=ArchicadClient)
+    archicad.probe_timeout = 1
+    archicad.command.side_effect = [{"version": 30}, {"isAvailable": True}, {"isAvailable": False}]
+    archicad.tapir.return_value = {"projectName": "Disposable"}
+
+    result = await read.workflow_capabilities(archicad, "views", 19725)
+
+    assert result["project"] == {"projectName": "Disposable"}
+    assert [item["registered"] for item in result["commands"]] == [True, False]
+    assert [call.args[:2] for call in archicad.command.await_args_list] == [
+        (19725, "GetProductInfo"),
+        (19725, "IsAddOnCommandAvailable"),
+        (19725, "IsAddOnCommandAvailable"),
+    ]
 
 
 async def test_discover_counts():
