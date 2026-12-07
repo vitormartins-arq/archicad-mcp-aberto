@@ -1,5 +1,9 @@
 # Estado atual
 
+- **Workflow capability lookup:** discovery accepts a workflow hint and checks
+  command registration against the selected Archicad port without fetching
+  the project inventory. Registration alone does not prove schema compatibility.
+
 - **Multi-instance discovery:** metadata and element counts are now collected
   concurrently across independent Archicad ports. Each instance still receives
   its own requests in order and the response retains discovery order. A small

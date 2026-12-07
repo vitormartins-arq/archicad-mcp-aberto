@@ -91,8 +91,8 @@ from archicad_mcp_aberto.tools import zones_read as zones_read_tool
 
 INSTRUCTIONS = """\
 Archicad MCP (read tools and safe wall and slab creation).
-- Call discover_archicad first. It lists open instances with port, version, Tapir state
-  and project name.
+- Call discover_archicad first. Pass a workflow hint (views, annotations, drawings,
+  or publishing) to check which native commands are registered on the target port.
 - With several instances open, ask the user which project to use and pass its port.
   Never pick the first one. Ports are not permanent identities.
 - Lengths are in meters and angles in radians (SI), whatever the project display units.
@@ -165,9 +165,15 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         return ctx.request_context.lifespan_context["client"]
 
     @mcp.tool(annotations=READ_ONLY)
-    async def discover_archicad(ctx: Context) -> dict:
+    async def discover_archicad(
+        ctx: Context,
+        workflow: Literal["views", "annotations", "drawings", "publishing"] | None = None,
+        port: int | None = None,
+    ) -> dict:
         """List open Archicad instances: port, version, Tapir state, project name,
         element count and selection count. Changes nothing."""
+        if workflow is not None:
+            return await read.workflow_capabilities(client_of(ctx), workflow, port)
         return await read.discover_archicad(client_of(ctx))
 
     @mcp.tool(annotations=READ_ONLY)
