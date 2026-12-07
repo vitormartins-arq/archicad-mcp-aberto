@@ -671,6 +671,7 @@ TARGETED = {
     for name, function in inspect.getmembers(module, inspect.iscoroutinefunction)
     if function.__module__ == module.__name__
     and not name.startswith("_")
+    and name != "workflow_capabilities"
     and "port" in inspect.signature(function).parameters
 }
 
@@ -713,9 +714,17 @@ async def test_all_registered_targeted_tools_have_cases():
         "fit_in_window",
         "window_zoom",
         "pan_window",
+        "discover_archicad",  # Lists all instances unless a workflow is requested.
     }
     assert registered == set(TARGETED)
     assert registered <= INPUTS.keys()
+
+
+async def test_workflow_capabilities_requires_a_target_when_multiple_instances_are_open():
+    first, second = instances()
+    async with client(first, second) as c:
+        with pytest.raises(AmbiguousTarget):
+            await read.workflow_capabilities(c, "views", None)
 
 
 @pytest.mark.parametrize("name", sorted(TARGETED))
