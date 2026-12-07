@@ -325,6 +325,15 @@ GRID_DEFAULTS = {
 }
 
 
+DEFAULT_HOTSPOTS = {
+    "floorIndex": 0,
+    "hotspots": [
+        {"neigId": 13, "inIndex": 1, "x": 0.0, "y": 0.0, "z": 0.0},
+        {"neigId": 13, "inIndex": 2, "x": 1.0, "y": 0.0, "z": 0.0},
+    ],
+}
+
+
 @dataclass
 class FakeArchicad:
     port: int
@@ -572,6 +581,13 @@ class FakeArchicad:
     gdl_errors: dict[int, dict] = field(default_factory=dict)
     gdl_ignored: bool = False
     lose_gdl_response: bool = False
+    # Window/Door marker parameters, guid -> rows (Tapir 1.7.1+ source; not live captured).
+    marker_parameters: dict[str, list] = field(default_factory=dict)
+    lose_marker_response: bool = False
+    marker_refused: set[str] = field(default_factory=set)  # SetMarker fails for these
+    # Stand-in for a parameter script: f(guid, rows) runs after each GDL write/script run.
+    gdl_script: Any = None
+    run_script_calls: list[list[str]] = field(default_factory=list)
     lose_rotate_response: bool = False
     rotate_errors: dict[int, dict] = field(default_factory=dict)
     rotate_ignored: bool = False
@@ -658,6 +674,8 @@ class FakeArchicad:
 
     # Built-in property ids for API.GetPropertyIds, by nonLocalizedName.
     builtin_property_ids: dict[str, str] = field(default_factory=dict)
+    # (group, name) -> GUID for GetPropertyIds with UserDefined localizedName.
+    user_property_ids: dict[tuple[str, str], str] = field(default_factory=dict)
     # Our own add-on (addon/, namespace ArchicadMcpAberto). Response shapes follow the
     # add-on source and the live runs of 21-22/10/2026 on Archicad 30 build 3001.
     own_addon_loaded: bool = True
@@ -666,6 +684,18 @@ class FakeArchicad:
     own_addon_calls: list[str] = field(default_factory=list)
     own_addon_requests: list[dict] = field(default_factory=list)
     own_addon_errors: set[str] = field(default_factory=set)  # commands that fail
+    # Shapes of addon/Sources/DimensionCommands.cpp; not a live capture.
+    element_hotspots: dict[str, dict] = field(default_factory=dict)
+    dimension_favorites: dict[str, dict] = field(default_factory=lambda: {"COTA": {}})
+    dimension_text_differences: list[str] = field(default_factory=list)
+    dimension_settings_override: dict = field(default_factory=dict)
+    dimension_moves_witness: str | None = None
+    dimension_drops_witness: bool = False
+    created_dimensions: dict[str, dict] = field(default_factory=dict)
+    # GetSectionCutElements rows per Project Map item GUID; shapes of DimensionCommands.cpp.
+    section_cuts: dict[str, list[dict]] = field(default_factory=dict)
+    section_cut_needs_rebuild: bool = False
+    section_dimension_shift: float = 0.0  # Archicad moves read-back witness points by this in y
     saved_story_views: list[dict] = field(default_factory=list)
     story_view_ignored: set[str] = field(default_factory=set)  # SaveStoryView keys dropped
     grid_elements: dict[str, dict] = field(default_factory=dict)  # guid -> GetGridElements row
@@ -852,7 +882,10 @@ class FakeArchicad:
             # Shape from the official JSON API documentation; built-in names seen live.
             rows = []
             for p in params["properties"]:
-                guid = self.builtin_property_ids.get(p.get("nonLocalizedName", ""))
+                if p.get("type") == "UserDefined":
+                    guid = self.user_property_ids.get(tuple(p.get("localizedName", [])))
+                else:
+                    guid = self.builtin_property_ids.get(p.get("nonLocalizedName", ""))
                 if guid is None:
                     rows.append({"error": {"code": 4006, "message": "Property not found"}})
                 else:
@@ -1087,6 +1120,94 @@ class FakeArchicad:
             elements.append({"elementId": {"guid": guid}})
         return {"elements": elements, "warnings": []}
 
+    def _dimension(self, name: str, args: dict) -> dict:
+        if name == "GetElementHotspots":
+            rows = []
+            for element in args["elements"]:
+                guid = element["elementId"]["guid"].upper()
+                row = self.element_hotspots.get(guid, DEFAULT_HOTSPOTS)
+                rows.append({"elementId": {"guid": guid}, **deepcopy(row)})
+            return {"elements": rows}
+        if name == "GetDimensions":
+            rows = []
+            for element in args["elements"]:
+                guid = element["elementId"]["guid"].upper()
+                created = deepcopy(self.created_dimensions.get(guid, {}))
+                if self.dimension_drops_witness and created:
+                    created["witnessPoints"].pop()
+                rows.append({"witnessPoints": [], **created, "elementId": element["elementId"]})
+            return {"elements": rows}
+        if name == "GetDimensionFavorite":
+            settings = self.dimension_favorites.get(args["name"])
+            if settings is None:
+                return {"error": {"code": -1, "message": "No favorite with this exact name."}}
+            return {"name": args["name"], "settings": deepcopy(settings)}
+        favorite = self.dimension_favorites.get(args.get("favorite"), {})
+        rows = []
+        for dimension in args["dimensions"]:
+            guid = f"00000000-0000-4000-8000-{len(self.created_dimensions):012d}"
+            row = {
+                "elementId": {"guid": guid},
+                "floorIndex": dimension["floorIndex"],
+                "settings": {**deepcopy(favorite), **self.dimension_settings_override},
+                "direction": deepcopy(dimension["direction"]),
+                "witnessPoints": deepcopy(dimension["witnessPoints"]),
+                "textDifferences": list(self.dimension_text_differences),
+            }
+            self.created_dimensions[guid] = row
+            self.elements[guid] = "Dimension"
+            rows.append(row)
+        if self.dimension_moves_witness:
+            self.details[self.dimension_moves_witness]["details"]["moved"] = True
+        return {"elements": rows}
+
+    def _section(self, name: str, args: dict) -> dict:
+        nav = args["navigatorItemGuid"].upper()
+        if nav not in self.section_cuts:
+            return {"error": {"code": -2130313112, "message": "No Project Map item."}}
+        rows = self.section_cuts[nav]
+        if name == "GetSectionCutElements":
+            rebuilt = self.section_cut_needs_rebuild and args.get("rebuild", False)
+            if self.section_cut_needs_rebuild and not rebuilt:
+                rows = []
+            wanted = {g.upper() for g in args.get("parentGuids", [])}
+            listed = [
+                deepcopy(r) for r in rows if not wanted or r["parentId"]["guid"].upper() in wanted
+            ]
+            return {
+                "name": "CORTE AA",
+                "rebuilt": rebuilt,
+                "sectionElementCount": len(rows),
+                "elements": listed,
+                "truncated": False,
+            }
+        favorite = self.dimension_favorites.get(args.get("favorite"), {})
+        out = []
+        for dimension in args["dimensions"]:
+            guid = f"00000000-0000-4000-9000-{len(self.created_dimensions):012d}"
+            witnesses = [
+                {
+                    "elementId": deepcopy(w["sectionElementId"]),
+                    "inIndex": w.get("inIndex", 0),
+                    "location": {
+                        "x": w["location"]["x"],
+                        "y": w["location"]["y"] + self.section_dimension_shift,
+                    },
+                }
+                for w in dimension["witnessPoints"]
+            ]
+            row = {
+                "elementId": {"guid": guid},
+                "floorIndex": 0,
+                "settings": {**deepcopy(favorite), **self.dimension_settings_override},
+                "direction": deepcopy(dimension["direction"]),
+                "witnessPoints": witnesses,
+                "textDifferences": list(self.dimension_text_differences),
+            }
+            self.created_dimensions[guid] = row
+            out.append(row)
+        return {"name": "CORTE AA", "elements": out}
+
     def _own_addon(self, params: dict) -> dict:
         if not self.own_addon_loaded:
             return fail(4010, "Add-On command is not registered")
@@ -1097,6 +1218,17 @@ class FakeArchicad:
         if name in self.own_addon_errors:
             error = {"code": -2130312312, "message": f"{name} failed."}
             return ok({"addOnCommandResponse": {"error": error}})
+        if name in {
+            "GetElementHotspots",
+            "GetDimensionFavorite",
+            "GetDimensions",
+            "CreateLinearDimensions",
+        }:
+            return ok({"addOnCommandResponse": self._dimension(name, args)})
+        if name in {"GetSectionCutElements", "CreateSectionDimensions"}:
+            return ok({"addOnCommandResponse": self._section(name, args)})
+        if name == "GetPlanWindowImage":
+            return ok({"addOnCommandResponse": {"image": "iVBORw0KGgo="}})
         if name == "Get3DCamera":
             return ok({"addOnCommandResponse": deepcopy(self.camera_3d)})
         if name == "Set3DCamera":
@@ -1261,6 +1393,9 @@ class FakeArchicad:
                     "code": -2130313112, "message": "Failed to update drawings."}}})  # fmt: skip
             self.updated_drawings += [e["elementId"]["guid"] for e in args["elements"]]
             return ok({"addOnCommandResponse": {"success": True}})
+        if name == "GetElementsByType" and args.get("elementType") == "Dimension":
+            rows = [{"elementId": {"guid": g}} for g in self.created_dimensions]
+            return ok({"addOnCommandResponse": {"elements": rows}})
         if name == "GetElementsByType" and "databases" in args:
             assert args["elementType"] == "Drawing" and len(args["databases"]) == 1
             database = args["databases"][0]["databaseId"]["guid"]
@@ -2728,7 +2863,7 @@ class FakeArchicad:
         if name in MODIFY_COMMANDS:
             return self._modify(name, args)
         if name in {"GetGDLParametersOfElements", "SetGDLParametersOfElements"}:
-            # Official Tapir schema at 02691b5d; synthetic fixture, not live captured.
+            # Official Tapir schema at 02691b5d and 1.7.3; synthetic fixture, not live captured.
             fixture = json.loads(
                 (
                     Path(__file__).parents[1]
@@ -2736,12 +2871,19 @@ class FakeArchicad:
                     / "tapir170_gdl_parameters_documented.json"
                 ).read_text(encoding="utf-8")
             )
+            owners = {
+                "Object", "Lamp", "Window", "Door", "Skylight", "Zone", "Label", "Drawing",
+                "CurtainWallFrame", "CurtainWallPanel", "CurtainWallJunction",
+                "CurtainWallAccessory",
+            }  # fmt: skip
             if name == "GetGDLParametersOfElements":
                 rows = []
                 for element in args["elements"]:
                     guid = element["elementId"]["guid"]
-                    if self.elements.get(guid) not in ("Object", "Lamp"):  # Tapir 1.7.0 source
-                        rows.append({"error": {"code": -1, "message": "Not an Object"}})
+                    # Tapir 1.7.3 source: libInd is looked up for these types only.
+                    assert self.elements.get(guid) in owners | {None}, "unsafe type sent"
+                    if guid not in self.elements:
+                        rows.append({"error": {"code": -1, "message": "Not found element"}})
                     else:
                         parameters = self.gdl_parameters.setdefault(
                             guid, deepcopy(fixture["parameters"])
@@ -2749,20 +2891,78 @@ class FakeArchicad:
                         rows.append({"parameters": deepcopy(parameters)})
                 return ok({"addOnCommandResponse": {"gdlParametersOfElements": rows}})
             rows = []
+            old_angles = tuple(int(p) for p in (self.tapir_version or "0").split(".")) < (
+                1, 7, 3
+            )  # fmt: skip
             for index, entry in enumerate(args["elementsWithGDLParameters"]):
                 guid = entry["elementId"]["guid"]
                 if index in self.gdl_errors:
                     rows.append(deepcopy(self.gdl_errors[index]))
                     continue
                 parameters = self.gdl_parameters.get(guid, [])
-                wanted = entry["gdlParameters"][0]
-                matches = [p for p in parameters if p["name"] == wanted["name"]]
-                if len(matches) != 1 or guid in self.locked_elements:
+                failed = guid in self.locked_elements
+                staged = deepcopy(parameters)
+                for wanted in entry["gdlParameters"]:
+                    matches = [p for p in staged if p["name"] == wanted["name"]]
+                    if len(matches) != 1 or failed:
+                        failed = True
+                        break
+                    value = deepcopy(wanted["value"])
+                    if matches[0]["type"] == "Angle" and old_angles:
+                        value = math.radians(value)  # ChangeAParameter took degrees
+                    if not self.gdl_ignored:
+                        matches[0]["value"] = value
+                    if self.gdl_script is not None:
+                        self.gdl_script(guid, staged)
+                if failed:
                     rows.append(deepcopy(fixture["failure"]))
                 else:
-                    if not self.gdl_ignored:
-                        matches[0]["value"] = deepcopy(wanted["value"])
+                    parameters[:] = staged
                     rows.append({"success": True})
+            return ok({"addOnCommandResponse": {"executionResults": rows}})
+        if name in {"GetMarkerParametersOfElements", "SetMarkerParametersOfElements"}:
+            # ElementGDLParameterCommands.cpp at Tapir 1.7.3; not a live capture.
+            not_opening = {"error": {"code": -2130313084, "message": "not a window or a door"}}
+            if name == "GetMarkerParametersOfElements":
+                rows = []
+                for element in args["elements"]:
+                    guid = element["elementId"]["guid"]
+                    if self.elements.get(guid) not in ("Window", "Door"):
+                        rows.append(deepcopy(not_opening))
+                    elif guid not in self.marker_parameters:
+                        rows.append({"error": {"code": -1, "message": "has no marker."}})
+                    else:
+                        rows.append(
+                            {
+                                "libPart": {"name": "Marcador fixture"},
+                                "parameters": deepcopy(self.marker_parameters[guid]),
+                            }
+                        )
+                return ok({"addOnCommandResponse": {"markerParametersOfElements": rows}})
+            rows = []
+            for entry in args["elementsWithMarkerParameters"]:
+                guid = entry["elementId"]["guid"]
+                parameters = self.marker_parameters.get(guid)
+                if parameters is None or guid in self.locked_elements | self.marker_refused:
+                    rows.append({"success": False, "error": {"code": -1, "message": "marker"}})
+                    continue
+                for wanted in entry["markerParameters"]:
+                    for row in parameters:
+                        if row["name"] == wanted["name"] and not self.gdl_ignored:
+                            row["value"] = deepcopy(wanted["value"])
+                rows.append({"success": True})
+            return ok({"addOnCommandResponse": {"executionResults": rows}})
+        if name == "RunParameterScriptOfElements":
+            guids = [e["elementId"]["guid"] for e in args["elements"]]
+            self.run_script_calls.append(guids)
+            rows = []
+            for guid in guids:
+                if guid not in self.elements:
+                    rows.append({"success": False, "error": {"code": -1, "message": "missing"}})
+                    continue
+                if self.gdl_script is not None and guid in self.gdl_parameters:
+                    self.gdl_script(guid, self.gdl_parameters[guid])
+                rows.append({"success": True})
             return ok({"addOnCommandResponse": {"executionResults": rows}})
         if name == "RotateElements":
             # Schema source-confirmed at 02691b5d; not a live capture.
@@ -3744,7 +3944,9 @@ class FakeArchicad:
                         "polygons": deepcopy(body["polygons"]),
                     }
                 if name == "ModifyLabels":
-                    if details.get("labelClass") != "Text":
+                    if details.get("labelClass") == "Symbol" and set(changes) == {"symbolStyle"}:
+                        details.setdefault("symbolStyle", {}).update(changes.pop("symbolStyle"))
+                    elif details.get("labelClass") != "Text":
                         rows.append(deepcopy(MODIFY_LABELS_FIXTURE["failure"]))
                         continue
                     details.setdefault("style", {}).update(changes.pop("style", {}))
@@ -3982,6 +4184,8 @@ def fake_transport(*instances: FakeArchicad) -> httpx.MockTransport:
             raise httpx.ReadTimeout(
                 "Injected lost element-edit response after model change", request=request
             )
+        if instance.lose_marker_response and command == "SetMarkerParametersOfElements":
+            raise httpx.ReadTimeout("Injected lost marker response", request=request)
         if instance.lose_gdl_response and command == "SetGDLParametersOfElements":
             raise httpx.ReadTimeout(
                 "Injected lost GDL response after model change", request=request

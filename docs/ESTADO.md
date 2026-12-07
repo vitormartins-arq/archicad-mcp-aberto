@@ -1,5 +1,60 @@
 # Estado atual
 
+- **PR #95 / 24 November 2026:** integrated current main into the GDL parameter branch, preserving newer tools and R18 distribution metadata. Resolved documentation, tool count and combined test coverage conflicts. 3,523 offline tests passed; Ruff check and format check passed. Revision advanced to R19. Active MCP connection unchanged; live acceptance pending.
+
+- **Section dimension association fixed / 18 November 2026:** the loss of association
+  came from witness points sent by location only, which Archicad stores as static.
+  `create_section_dimensions` now sends the hotspot's node (walls: nodeType + subType +
+  inIndex; slabs: vertex ID with HOTS_GENERALEDIT 2100 and ZMAX 32 / ZMIN 16), as in the
+  AC30 DevKit example. Live on a copy of WG Formosa_R06 (AC30 3001 BRA, Tapir 1.7.0,
+  Complemento of 18/11 14:55): sections 01, 02 and 03 each got a slab/wall chain that
+  stayed non-static with every point linked after a forced rebuild. Points without a
+  hotspot still fall back to location and are reported with `associative: false`.
+- **Section dimension conventions / 18 November 2026:** Updated the MCP tool description
+  and `docs/SECTION_DIMENSIONS.md` after reviewing Vitor's manual edits in Formosa
+  sections 01–03. Work right to left, keep text on the left, use room-local chains
+  for lowered ceilings, 0.50 m first offset and 0.20 m parallel spacing. Formosa uses
+  structural slab levels for civil execution. The association loss in section 01 is
+  fixed (see the entry above). This update changes documentation only. The running MCP must
+  load this branch/release for its tool description to expose these conventions.
+
+- **Cotas em cortes / 18/11/2026:** `get_section_cut_elements` e `create_section_dimensions`
+  (depende da PR #99 e dos comandos nativos novos do Complemento, branch
+  `claude/section-dimensions` do archicad-mcp-addon). Base: exemplo oficial do SDK AC30
+  (Element_Test, cota associativa em corte presa ao elemento de corte pelo nó/supplUnId).
+  Compilou no AC30; 3.331 testes offline passaram. Falta o teste ao vivo nos 3 cortes do
+  WG Formosa_R06 (cópia do PLN, no notebook): confirmar que os hotspots do elemento de
+  corte vêm com y = altura e que a cota relida mantém o ponto.
+
+- **Tabelas do modelo / 18/11/2026:** `export_model_table` monta a tabela direto dos
+  dados do modelo (propriedades, classificações, parâmetros GDL) e grava um XLSX novo
+  com abas de linhas, Resumo e Pendências, sem o Publicador. `check_table_data` lista
+  campos obrigatórios vazios. Escritor XLSX próprio (sem dependência nova), conferido
+  com openpyxl. Testes offline passaram; teste ao vivo e definições prontas do LAB
+  (luminárias, elétrica, mobiliário) aguardam um Archicad aberto.
+
+- **Tabelas interativas / 17/11/2026:** nova `list_schedules` (só leitura) junta o Mapa
+  do Projeto, o Mapa de Vistas e o Livro de Pranchas pelo GUID de origem: tabela ->
+  vista salva -> desenho na prancha. Teste ao vivo no Template P. Interiores sujo_REV66
+  (AC30 3001 BRA): 86 tabelas, com pastas e pranchas. Exportar em XLSX pelo Publicador
+  depende de um conjunto montado à mão pelo Vitor (item de tabela com formato XLSX);
+  o teste de publicação está pendente desse conjunto.
+- **PR #95 / 05/11/2026:** `main` incorporada à branch de parâmetros GDL.
+  O conflito em `AGENTS.md` foi resolvido com a regra atual da pasta
+  `00 - Anteriores`. O checkpoint da tarefa usa o mesmo caminho de backup
+  que o fluxo de salvamento, conforme a implementação integrada na PR #100.
+
+- **Parâmetros de todas as ferramentas / 28/10/2026 (Claude, nuvem):** a recusa
+  "Element is missing or is not an Object" vinha do próprio MCP: o Tapir lê/grava GDL de
+  portas, janelas, claraboias, zonas, etiquetas símbolo, títulos de desenho e partes de
+  parede-cortina. Liberado em get/set_gdl_parameters e criada a camada geral
+  (`get_element_capabilities`, `inspect_element_parameters`, `set_element_parameters`)
+  com marcador, arrays, opções/limites, dependências e conferência de identidade. Matriz
+  e limitações em `docs/PARAMETERS.md`. 3.279 testes offline e Ruff passaram. Nada ao
+  vivo; lista em `VALIDAR.md` ("Parâmetros de todas as ferramentas"). Sem mudança no
+  add-on. Próximo passo possível: expor campos nativos que o Tapir 1.7.3 já tem
+  (`tapir_only_fields`) e, no add-on, GDL de escadas/guarda-corpos.
+
 - **Camera context stabilization / 28 October 2026:** R13 live inventory and
   capture/restoration passed on AC30 3001 BRA / Tapir 1.7.3. No physical camera
   was created: deferred view notifications invalidated the save context. A distinct
@@ -1015,7 +1070,7 @@ testadas ao vivo no AC30 build 3001 BRA com Tapir 1.7.0, em projeto sem nome.
   3542434559 ("LAB Automação"), foi registrado no mesmo dia para comandos só do LAB; não usar aqui.
 
 - **Claude / teste ao vivo da câmera 3D, 21/10/2026:** ArchiCAD 30 build 3001 BRA, Tapir 1.7.0,
-  notebook do Vitor, projeto projeto de validação com o ok dele (só a câmera 3D, nada salvo), add-on de
+  notebook do Vitor, projeto de validação com o ok dele (só a câmera 3D, nada salvo), add-on de
   de83f14. Câmera e alvo voltam exatos; a captura funciona. O ArchiCAD guarda azimute e ângulo de
   visão em graus: corrigido no add-on (radianos fora, graus dentro, padrões ao sair da paralela).
   Falta retestar essa correção ao vivo. Detalhes em `addon/CAMERA.md`.
@@ -1140,3 +1195,5 @@ testadas ao vivo no AC30 build 3001 BRA com Tapir 1.7.0, em projeto sem nome.
 - Codex, 26/10/2026: proposed R05 adds self-contained Windows installation, same-MDID replacement, Include migration and recoverable backups. Core tests use temporary files only; Program Files/UAC/real loading acceptance pending. No merge or installed add-on changes.
 
 - Codex, 26/10/2026: R08 fixes installer failures reported by Vitor. Native Extensions selection is accepted/displayed; foreign Graphisoft APXs without MDID and stale removed-APX registrations are not own-product matches. Empty old folders are backed up. 31 local checks include real notebook read-only preflight for both products; no production write or merge.
+
+- Codex, 4 November 2026: Lamp GDL follow-up on PR #95. Explicit per-change script-hidden consent, scalar enum/range checks, identity/dimension read-back and dependent-change reporting. Existing task checkpoint uses Anteriores per current policy. Offline regression tests and a read-only live audit; real writes/saving remain coordinated acceptance work. Active editable checkout must be upgraded without overwriting local object-replacement changes.
