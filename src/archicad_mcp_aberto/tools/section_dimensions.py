@@ -11,7 +11,9 @@ In a section view x runs along the cut and y is the height, so a vertical dimens
 direction (0, 1) and sits at a horizontal station. A witness point names a model element
 (slab, finish slab, wall, ceiling) and "top" or "bottom": the hotspot of that element's
 section element at the highest or lowest y, the one nearest the station. The dimension stays
-linked to the element, so it follows a change of slab thickness or wall height. Display
+linked to the element, so it follows a change of slab thickness or wall height. Object
+points may instead request at="hotspot" with an explicit positive hotspot ID from
+GetSectionCutElements. Display
 settings come from a Dimension favorite or the Dimension tool defaults. Never saves.
 """
 
@@ -183,13 +185,23 @@ async def get_section_cut_elements(
 
 class SectionPoint(write.InputModel):
     element_guid: str
-    at: Literal["top", "bottom"]
+    at: Literal["top", "bottom", "hotspot"]
+    hotspot_id: Annotated[int, Field(gt=0, le=4294967295)] | None = None
+    hotspot_index: int | None = None
     near_x: float | None = None
 
     @field_validator("element_guid")
     @classmethod
     def canonical(cls, value: str) -> str:
         return _guid(value)
+
+    @model_validator(mode="after")
+    def hotspot_selector(self) -> SectionPoint:
+        if (self.at == "hotspot") != (self.hotspot_id is not None):
+            raise ValueError("at='hotspot' requires hotspot_id, and vice versa.")
+        if self.hotspot_index is not None and self.at != "hotspot":
+            raise ValueError("hotspot_index requires at='hotspot'.")
+        return self
 
 
 class SectionDimension(write.InputModel):
@@ -200,7 +212,7 @@ class SectionDimension(write.InputModel):
     def sound(self) -> SectionDimension:
         if not math.isfinite(self.station_x):
             raise ValueError("station_x must be finite.")
-        keys = [(p.element_guid, p.at) for p in self.points]
+        keys = [(p.element_guid, p.at, p.hotspot_id, p.hotspot_index) for p in self.points]
         if len(set(keys)) != len(keys):
             raise ValueError("A point is repeated.")
         return self
@@ -254,6 +266,8 @@ def _pick(point: SectionPoint, entry: dict, station: float, label: str) -> dict:
         for h in section_element.get("hotspots") or []
         if isinstance(h.get("y"), int | float) and isinstance(h.get("x"), int | float)
     ]
+    if point.at == "hotspot":
+        return _pick_object_hotspot(point, entry, candidates, label)
     if not candidates:
         return _pick_drawn(point, entry, station, label)
     extreme = (max if point.at == "top" else min)(h["y"] for _, h in candidates)
@@ -273,6 +287,42 @@ def _pick(point: SectionPoint, entry: dict, station: float, label: str) -> dict:
         "y": hotspot["y"],
         "associative": node is not None,
         "witness": witness,
+    }
+
+
+def _pick_object_hotspot(point: SectionPoint, entry: dict, candidates: list, label: str) -> dict:
+    if entry.get("type") != "Object":
+        raise ValueError(f"{label}: exact hotspot selection requires a sectioned Object.")
+    hits = {
+        (guid, h["x"], h["y"], h.get("in_index"))
+        for guid, h in candidates
+        if h.get("suppl_un_id") == point.hotspot_id
+        and not h.get("node_type")
+        and (point.hotspot_index is None or h.get("in_index") == point.hotspot_index)
+    }
+    if len(hits) != 1:
+        raise ValueError(
+            f"{label}: hotspot {point.hotspot_id} must match exactly one native point; "
+            f"found {len(hits)} on {point.element_guid}."
+        )
+    guid, x, y, _ = hits.pop()
+    return {
+        "element_guid": point.element_guid,
+        "element_type": entry["type"],
+        "at": point.at,
+        "hotspot_id": point.hotspot_id,
+        "section_element_guid": guid,
+        "x": x,
+        "y": y,
+        "associative": True,
+        "witness": {
+            "sectionElementId": {"guid": guid},
+            "inIndex": 0,
+            "supplUnId": point.hotspot_id,
+            "nodeType": 0,
+            "nodeStatus": 0,
+            "location": {"x": x, "y": y},
+        },
     }
 
 
@@ -383,6 +433,15 @@ def _mismatches(item: dict, row: dict) -> list[str]:
         guid = str((got.get("elementId") or {}).get("guid", "")).upper()
         if guid != want["sectionElementId"]["guid"]:
             problems.append(f"witnessPoints.{n}.elementId")
+        if (
+            want.get("nodeType") == 0
+            and want.get("supplUnId") is not None
+            and (
+                got.get("nodeId") != want.get("supplUnId")
+                or got.get("nodeType") != want["nodeType"]
+            )
+        ):
+            problems.append(f"witnessPoints.{n}.nativeHotspot")
         at = got.get("location") or {}
         if (
             not isinstance(at.get("y"), int | float)
@@ -450,7 +509,9 @@ async def create_section_dimensions(
 ) -> dict:
     """Preview/apply up to 50 vertical associative dimensions inside one section, elevation
     or interior elevation (its Project Map item GUID). Each sits at station_x and measures
-    points [{element_guid, at: top|bottom, near_x?}] on model elements the view cuts. One
+    points on model elements the view cuts. For top/bottom, near_x is optional. For an
+    Object hotspot, pass at="hotspot", hotspot_id from get_section_cut_elements and,
+    if needed, hotspot_index to disambiguate. One
     Dimension favorite or the tool defaults. One Undo step; never saves."""
     if not 1 <= len(dimensions) <= MAX_DIMENSIONS:
         raise ValueError(f"Pass between 1 and {MAX_DIMENSIONS} dimensions.")

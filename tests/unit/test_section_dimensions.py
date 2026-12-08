@@ -280,3 +280,22 @@ def test_pick_prefers_hotspots_with_a_node():
     assert picked["witness"]["nodeType"] == 2100
     assert picked["witness"]["inIndex"] == 0
     assert picked["witness"]["nodeStatus"] == 5
+
+
+def test_object_hotspot_selects_native_id_instead_of_extreme():
+    hotspot = {"x": 1.0, "y": 1.92, "node_type": 0, "suppl_un_id": 20100, "in_index": 5}
+    entry = {
+        "type": "Object",
+        "section_elements": [
+            {"guid": WALL, "hotspots": [hotspot, {**hotspot, "y": 2.12, "suppl_un_id": 20101}]}
+        ],
+    }
+    point = tool.SectionPoint(element_guid=WALL, at="hotspot", hotspot_id=20100)
+    picked = tool._pick(point, entry, 0.0, "dimension")
+    assert picked["y"] == 1.92
+    assert picked["witness"]["supplUnId"] == 20100
+    assert picked["witness"]["nodeType"] == 0
+
+    entry["section_elements"][0]["hotspots"].append({**hotspot, "in_index": 6})
+    with pytest.raises(ValueError, match="exactly one native point"):
+        tool._pick(point, entry, 0.0, "dimension")
