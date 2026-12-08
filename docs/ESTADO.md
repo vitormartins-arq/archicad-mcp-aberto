@@ -1,5 +1,11 @@
 # Estado atual
 
+- **R38 test candidate:** fixed section-dimension chains can use exact projected
+  object hotspots. The 0.60 m floor-to-axis chain at hotspot 20100 of the LAB
+  hydraulic object 1.2.6 retained both witness coordinates and its GUID after
+  RebuildView with regeneration in Archicad 30 BRA build 3001 / Tapir 2.2.0.
+  Both witnesses are fixed. Recalculate after changes to the measured geometry.
+
 - **R37 test candidate:** extend the native section/elevation presentation tool
   with uncut-surface fills, marked distant area and story-marker settings. All
   seven fields were changed on a disposable elevation in Archicad 30 BRA build
