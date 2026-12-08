@@ -10,11 +10,19 @@ look at the result before reporting it.
 from __future__ import annotations
 
 import base64
+import tempfile
 
 from archicad_mcp_aberto.connection import ArchicadClient, resolve_port
 from archicad_mcp_aberto.tools import scenes
 
 MAX_BYTES = 8 * 1024 * 1024
+
+
+def save_capture(data: bytes) -> str:
+    """Write one uniquely named PNG on the local server and return its path."""
+    with tempfile.NamedTemporaryFile(prefix="archicad-view-", suffix=".png", delete=False) as png:
+        png.write(data)
+        return png.name
 
 
 async def capture_view_image(

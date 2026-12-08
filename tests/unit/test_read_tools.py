@@ -1,3 +1,5 @@
+from unittest.mock import AsyncMock
+
 import pytest
 
 from archicad_mcp_aberto.connection import ArchicadClient
@@ -25,6 +27,23 @@ def model(**kw):
 
 def client(*instances):
     return ArchicadClient(transport=fake_transport(*instances))
+
+
+async def test_workflow_checks_the_target_without_reading_the_inventory():
+    archicad = AsyncMock(spec=ArchicadClient)
+    archicad.probe_timeout = 1
+    archicad.command.side_effect = [{"version": 30}, {"available": True}, {"available": False}]
+    archicad.tapir.return_value = {"projectName": "Disposable"}
+
+    result = await read.workflow_capabilities(archicad, "views", 19725)
+
+    assert result["project"] == {"projectName": "Disposable"}
+    assert [item["registered"] for item in result["commands"]] == [True, False]
+    assert [call.args[:2] for call in archicad.command.await_args_list] == [
+        (19725, "GetProductInfo"),
+        (19725, "IsAddOnCommandAvailable"),
+        (19725, "IsAddOnCommandAvailable"),
+    ]
 
 
 async def test_discover_counts():
@@ -116,7 +135,7 @@ async def test_stories_and_project():
 async def test_server_registers_current_tool_surface():
     server = create_server(lambda: client(model()))
     tools = await server.list_tools()
-    assert len(tools) == 189
+    assert len(tools) == 190
     writes = {
         "begin_model_task",
         "finish_model_task",
@@ -204,6 +223,7 @@ async def test_server_registers_current_tool_surface():
         "create_morphs",
         "create_wall_thickness_dimensions",
         "create_linear_dimensions",
+        "create_exterior_dimensions",
         "open_navigator_item",
         "fit_in_window",
         "window_zoom",

@@ -22,6 +22,6 @@ CHANGELOG.md
 .gitignore
 
 # Build-only distribution tooling
-tools/
+/tools/
 packages/
 distribution.json

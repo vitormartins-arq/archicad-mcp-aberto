@@ -1,6 +1,8 @@
 """capture_view_image: companion add-on stubbed; never live Archicad."""
 
 import base64
+import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -12,6 +14,17 @@ PNG = base64.b64encode(bytes([0x89]) + b"PNG" + bytes([13, 10, 26, 10]) + b"0" *
 
 async def _port(client, port):
     return port or 19723
+
+
+def test_capture_saves_one_png_per_request(tmp_path, monkeypatch):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    data = base64.b64decode(PNG)
+    first = Path(view_image.save_capture(data))
+    second = Path(view_image.save_capture(data))
+    assert first != second
+    assert first.parent == second.parent == tmp_path
+    assert first.suffix == second.suffix == ".png"
+    assert first.read_bytes() == second.read_bytes() == data
 
 
 async def test_returns_active_window_and_passes_zoom(monkeypatch):

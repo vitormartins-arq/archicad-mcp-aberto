@@ -24,7 +24,11 @@ from weakref import WeakKeyDictionary
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from archicad_mcp_aberto.connection import ArchicadClient, ArchicadError, resolve_port
+from archicad_mcp_aberto.connection import (
+    ArchicadClient,
+    ArchicadError,
+    resolve_port_with_product_info,
+)
 from archicad_mcp_aberto.tools.read import _library_inventory, element_ids, get_bounding_boxes
 
 Positive = Annotated[float, Field(gt=0)]
@@ -803,23 +807,30 @@ def _journal(receipt: dict, phase: str) -> str:
 
 
 async def _context(client: ArchicadClient, port: int | None) -> tuple[int, dict, list[int]]:
-    port = await resolve_port(client, port)
-    product = await client.command(port, "GetProductInfo")
+    port, target, _ = await _context_with_inventory(client, port)
+    return port, target, [s["index"] for s in target["stories"]]
+
+
+async def _context_with_inventory(
+    client: ArchicadClient, port: int | None
+) -> tuple[int, dict, list[str]]:
+    port, product = await resolve_port_with_product_info(client, port)
+    if not product:
+        product = await client.command(port, "GetProductInfo")
     project = await client.tapir(port, "GetProjectInfo")
     tapir = await client.tapir(port, "GetAddOnVersion")
     stories = await client.tapir(port, "GetStories")
     elements = await client.command(port, "GetAllElements")
+    inventory = sorted(e["elementId"]["guid"].upper() for e in elements["elements"])
     target = {
         "port": port,
         "product": product,
         "project": project,
         "tapir": tapir,
         "stories": stories["stories"],
-        "element_set_digest": _digest(
-            sorted(e["elementId"]["guid"].upper() for e in elements["elements"])
-        ),
+        "element_set_digest": _digest(inventory),
     }
-    return port, target, [s["index"] for s in stories["stories"]]
+    return port, target, inventory
 
 
 async def _guard_sequential_context(client: ArchicadClient, receipt: dict, index: int) -> bool:
@@ -1532,10 +1543,9 @@ async def _boxes(client: ArchicadClient, port: int, guids: list[str]) -> dict[st
 async def _move_plan(
     client: ArchicadClient, moves: list[ElementMove], port: int | None, operation: str
 ) -> dict:
-    port, target, _ = await _context(client, port)
+    port, target, inventory = await _context_with_inventory(client, port)
     guids = [m.guid for m in moves]
-    everything = await client.command(port, "GetAllElements")
-    existing = {e["elementId"]["guid"].upper() for e in everything["elements"]}
+    existing = set(inventory)
     missing = [g for g in guids if g not in existing]
     if missing:
         raise ValueError(f"Not in this project: {', '.join(missing)}.")

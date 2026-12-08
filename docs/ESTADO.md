@@ -1,5 +1,56 @@
 # Estado atual
 
+- **R33 test candidate:** exterior dimensions for a four-wall rectangular perimeter.
+  Tested on Archicad 30 BRA build 3001 with companion R50 and Tapir 2.2.0.
+  Native outer corners and window jambs survived redraw; duplicate preview
+  was refused and one Undo removed all four chains.
+
+- **R31 notebook acceptance / 7 December 2026:** Archicad 30 BRA build 3001
+  with Tapir 2.1.0 passed PNG capture to file, tokenized move and Undo, and cloning
+  same-name views with distinct source GUIDs in a disposable PLN. Discovery
+  took a median 2.705 s end to end. Command registration was indeterminate
+  because the parser expected the wrong JSON key; the fix now reads `available`
+  as the official Graphisoft client does. Live retest of that fix is pending.
+
+- **Single-file view evidence:** `capture_view_image(output="file")` returns
+  one local PNG path without sending the encoded picture to the MCP client.
+  Inline PNG remains the default. The server instructions also reuse the existing
+  begin/finish model-task workflow for a single backup and save per authorized batch.
+
+- **Workflow capability lookup:** discovery accepts a workflow hint and checks
+  command registration against the selected Archicad port without fetching
+  the project inventory. Registration alone does not prove schema compatibility.
+
+- **Multi-instance discovery:** metadata and element counts are now collected
+  concurrently across independent Archicad ports. Each instance still receives
+  its own requests in order and the response retains discovery order. A small
+  disposable PLN on Tapir 1.7.3 measured median loopback request times of about
+  2 ms for product info, 11 ms for project info and View Map, 13 ms for stories,
+  and 40 ms for element inventory and selection (eight requests each). This is
+  a small-model baseline, without broad performance or large-project claims.
+
+- **Operation-scoped discovery / 5 December 2026:** write planning reuses a
+  successful product probe both with an explicit port and after discovery.
+  If a legacy discovery result has no product data, the planner queries again.
+  There is no cross-operation cache or observed live latency result.
+
+- **MCP execution instructions / 5 December 2026:** the server exports the live workflow
+  gates on initialization. This is agent guidance, pending a cross-client execution ledger.
+
+- **Write-plan request counts / 5 December 2026:** an explicit port uses its
+  product probe for the write context, and move planning reuses the inventory
+  used for the target digest. Later context checks still obtain fresh data.
+
+- **Live workflow execution / 5 December 2026:** added readiness and one-room pilot gates,
+  a bounded retry rule, and separate saved-view and placed-drawing acceptance checks.
+  Partial project saves and approved publications have distinct outcomes.
+
+- **View Map clone identity / 5 December 2026:** duplicate prevention uses the
+  Project Map source GUID and the destination parent GUID, so distinct interior
+  elevation segments can share a name. The read-back still verifies each
+  source link and ID. Offline coverage includes four same-name viewpoints and
+  a repeat of the same source. Live validation in a disposable PLN is pending.
+
 - **PR #95 / 24 November 2026:** integrated current main into the GDL parameter branch, preserving newer tools and R18 distribution metadata. Resolved documentation, tool count and combined test coverage conflicts. 3,523 offline tests passed; Ruff check and format check passed. Revision advanced to R19. Active MCP connection unchanged; live acceptance pending.
 
 - **Section dimension association fixed / 18 November 2026:** the loss of association

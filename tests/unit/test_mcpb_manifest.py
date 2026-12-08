@@ -38,6 +38,21 @@ def test_every_user_config_has_a_default():
         assert f"${{user_config.{name}}}" in MANIFEST["server"]["mcp_config"]["env"].values()
 
 
+def test_server_exports_live_workflow_gates():
+    instructions = create_server().instructions
+    assert instructions is not None
+    for gate in (
+        "active database",
+        "one complete pilot",
+        "read back after commit",
+        "placed drawing separately",
+        "failure family across MCP and native actions",
+        "last 20%",
+        "do not publish a layout that failed validation",
+    ):
+        assert gate in instructions
+
+
 @pytest.mark.anyio
 async def test_tool_list_matches_the_server():
     tools = await create_server().list_tools()

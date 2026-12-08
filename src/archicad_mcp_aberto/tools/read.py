@@ -6,6 +6,7 @@ with Tapir 1.7.0.
 
 from __future__ import annotations
 
+import asyncio
 import math
 from typing import Any, Literal
 from uuid import UUID
@@ -54,18 +55,61 @@ def page_args(offset: int, limit: int, max_limit: int) -> None:
 
 async def discover_archicad(client: ArchicadClient) -> dict[str, Any]:
     found = await discover(client)
-    for item in found:
-        if item["status"] != "ready":
-            continue
+
+    async def add_counts(item: dict[str, Any]) -> None:
         try:
             all_elements = await client.command(item["port"], "GetAllElements")
             selected = await client.command(item["port"], "GetSelectedElements")
         except ArchicadError as exc:
             item["detail"] = str(exc)
-            continue
+            return
         item["element_count"] = len(all_elements.get("elements", []))
         item["selected_count"] = len(selected.get("elements", []))
+
+    await asyncio.gather(*(add_counts(item) for item in found if item["status"] == "ready"))
     return {"instances": found, "status": "connected" if found else "waiting_for_archicad"}
+
+
+_WORKFLOW_COMMANDS = {
+    "views": (
+        ("get_navigator_tree", "TapirCommand", "GetNavigatorItemTree"),
+        ("clone_to_view_map", "TapirCommand", "CloneProjectMapItemToViewMap"),
+    ),
+    "annotations": (
+        ("create_labels", "TapirCommand", "CreateLabels"),
+        ("create_section_dimensions", "ArchicadMcpAberto", "GetSectionCutElements"),
+        ("create_section_dimensions", "ArchicadMcpAberto", "CreateSectionDimensions"),
+    ),
+    "drawings": (("update_drawings", "TapirCommand", "UpdateDrawings"),),
+    "publishing": (("publish_publisher_set", "ArchicadMcpAberto", "PublishPublisherSet"),),
+}
+
+
+async def workflow_capabilities(client: ArchicadClient, workflow: str, port: int | None) -> dict:
+    """Check command registration for one workflow without reading model inventory."""
+    port = await resolve_port(client, port)
+    project = await client.tapir(port, "GetProjectInfo")
+    checks = []
+    for tool, namespace, command in _WORKFLOW_COMMANDS[workflow]:
+        check = {"tool": tool, "namespace": namespace, "command": command}
+        try:
+            result = await client.command(
+                port,
+                "IsAddOnCommandAvailable",
+                {"addOnCommandId": {"commandNamespace": namespace, "commandName": command}},
+            )
+            available = result.get("available")
+            check["registered"] = available if isinstance(available, bool) else None
+        except ArchicadError as exc:
+            check.update(registered=None, error=str(exc))
+        checks.append(check)
+    return {
+        "port": port,
+        "project": project,
+        "workflow": workflow,
+        "commands": checks,
+        "note": "Registration alone does not verify schema compatibility or operation results.",
+    }
 
 
 async def list_elements(

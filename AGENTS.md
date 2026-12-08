@@ -34,6 +34,9 @@ projects: https://claude.ai/artifact/B2FsgTjNSA9HM8aMvXHWEz
 
 ## Commands
 
+Before repeating an Archicad workflow across rooms, views or layouts, apply the readiness,
+pilot, retry and publication gates in [Live workflow execution](docs/LIVE_WORKFLOW_EXECUTION.md).
+
 ```bash
 uv sync
 uv run pytest          # unit tests against tests/unit/fake_archicad.py

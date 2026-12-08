@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from archicad_mcp_aberto.connection import ArchicadClient
+from archicad_mcp_aberto.tools import exterior_dimensions as exterior
 from archicad_mcp_aberto.tools import hotspot_dimensions as tool
 from tests.unit.fake_archicad import FakeArchicad, fake_transport
 
@@ -87,6 +88,109 @@ async def test_origin_is_chosen_by_coordinate_and_the_favorite_reaches_the_add_o
     assert request["command"] == "CreateLinearDimensions"
     assert request["parameters"]["favorite"] == FAVORITE
     assert item["after"]["witnessPoints"][0]["inIndex"] == 9
+
+
+async def test_exterior_chains_match_wall_and_jamb_and_refuse_duplicate():
+    fake = model()
+    fake.details[FIRST]["type"] = fake.elements[FIRST] = "Wall"
+    fake.details[SECOND]["type"] = fake.elements[SECOND] = "Window"
+    fake.element_hotspots[FIRST]["hotspots"].append(
+        {"neigId": 2, "inIndex": 4, "x": 1.2, "y": 2, "z": 0}
+    )
+    sides = [
+        {
+            "start": {"x": 0, "y": 2},
+            "end": {"x": 4, "y": 2},
+            "outside": "left",
+            "offset": 0.5,
+            "spacing": 0.2,
+            "chains": [
+                {
+                    "points": [
+                        {
+                            "element_guid": SECOND,
+                            "in_index": 2,
+                            "position": {"x": 3, "y": 2},
+                            "kind": "opening_jamb",
+                        },
+                        {
+                            "element_guid": FIRST,
+                            "in_index": 4,
+                            "neig_id": 2,
+                            "position": {"x": 1.2, "y": 2},
+                            "kind": "wall_corner",
+                        },
+                    ]
+                }
+            ],
+        }
+    ]
+    async with ArchicadClient(transport=fake_transport(fake)) as c:
+        preview = await exterior.create_exterior_dimensions(c, sides, FAVORITE, 19723, True, None)
+        params = preview["items"][0]["parameters"]
+        assert params["referencePoint"] == {"x": 0, "y": 2.5}
+        assert [point["inIndex"] for point in params["witnessPoints"]] == [4, 2]
+        assert params["witnessPoints"][0]["location"] == {"x": 1.2, "y": 2}
+        assert params["witnessPoints"][0]["special"] == 1
+        assert "CreateLinearDimensions" not in fake.own_addon_calls
+        result = await exterior.create_exterior_dimensions(
+            c, sides, FAVORITE, 19723, False, preview["confirmation_token"]
+        )
+        assert result["items"][0]["status"] == "verified"
+        with pytest.raises(ValueError, match="already measures"):
+            await exterior.create_exterior_dimensions(c, sides, FAVORITE, 19723, True, None)
+        sides[0]["chains"][0]["points"][0]["position"]["x"] += 0.1
+        with pytest.raises(ValueError, match="missing, ambiguous, or moved"):
+            await exterior.create_exterior_dimensions(c, sides, FAVORITE, 19723, True, None)
+    assert fake.own_addon_calls.count("CreateLinearDimensions") == 1
+
+
+def test_automatic_rectangle_uses_outer_faces_and_physical_hole_extremes():
+    walls = [
+        ((0, 0), (6, 0), [(-0.1, -0.1), (6.1, -0.1), (5.9, 0.1), (0.1, 0.1)]),
+        ((6, 0), (6, 4), [(6.1, -0.1), (6.1, 4.1), (5.9, 3.9), (5.9, 0.1)]),
+        ((6, 4), (0, 4), [(6.1, 4.1), (-0.1, 4.1), (0.1, 3.9), (5.9, 3.9)]),
+        ((0, 4), (0, 0), [(-0.1, 4.1), (-0.1, -0.1), (0.1, 0.1), (0.1, 3.9)]),
+    ]
+    elements, hotspots = {}, {}
+    wall_ids = [f"10000000-0000-4000-8000-{i:012d}" for i in range(4)]
+    for guid, (start, end, corners) in zip(wall_ids, walls, strict=True):
+        elements[guid] = {
+            "type": "Wall",
+            "details": {
+                "geometryType": "Straight",
+                "begCoordinate": dict(zip("xy", start, strict=True)),
+                "endCoordinate": dict(zip("xy", end, strict=True)),
+            },
+        }
+        hotspots[guid] = {
+            "hotspots": [
+                {"neigId": 2, "inIndex": i, "x": x, "y": y} for i, (x, y) in enumerate(corners, 1)
+            ]
+        }
+    elements[FIRST] = {"type": "Window", "details": {"ownerElementId": {"guid": wall_ids[0]}}}
+    hotspots[FIRST] = {
+        "hotspots": [
+            {"neigId": 10, "inIndex": i, "x": x, "y": y}
+            for i, (x, y) in enumerate([(2.4, -0.1), (3.6, -0.1), (3, -0.1), (2.4, 0.1)])
+        ]
+    }
+    sides = exterior._auto_sides(elements, hotspots, 0.5, 0.2)
+    assert len(sides) == 4
+    assert [(p.position.x, p.position.y) for p in sides[0].chains[0].points] == [
+        (-0.1, -0.1),
+        (6.1, -0.1),
+        (2.4, -0.1),
+        (3.6, -0.1),
+    ]
+    assert sides[1].start.y == 4.1
+    assert sides[2].start.x == -0.1
+    assert sides[3].start.x == 6.1
+    chain = exterior._chains(sides, elements, hotspots)[0]
+    assert [p.special for p in chain.witnesses] == [1, 1, 1, 1]
+    elements[wall_ids[1]]["details"]["endCoordinate"]["y"] = 3
+    with pytest.raises(ValueError, match="do not close"):
+        exterior._auto_sides(elements, hotspots, 0.5, 0.2)
 
 
 async def test_text_the_favorite_did_not_apply_fails_verification():

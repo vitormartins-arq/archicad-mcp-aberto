@@ -24,6 +24,7 @@ from archicad_mcp_aberto.tools import (
     drafting,
     edit,
     element_structure,
+    exterior_dimensions,
     favorites,
     gateway,
     hotlinks,
@@ -91,8 +92,8 @@ from archicad_mcp_aberto.tools import zones_read as zones_read_tool
 
 INSTRUCTIONS = """\
 Archicad MCP (read tools and safe wall and slab creation).
-- Call discover_archicad first. It lists open instances with port, version, Tapir state
-  and project name.
+- Call discover_archicad first. Pass a workflow hint (views, annotations, drawings,
+  or publishing) to check which native commands are registered on the target port.
 - With several instances open, ask the user which project to use and pass its port.
   Never pick the first one. Ports are not permanent identities.
 - Lengths are in meters and angles in radians (SI), whatever the project display units.
@@ -109,8 +110,27 @@ Archicad MCP (read tools and safe wall and slab creation).
 - To change an existing element: get_element_capabilities, inspect_element_parameters,
   then set_element_parameters (GDL/marker) or the modify_* tool it names. Use only the
   parameter names and options the inspection returns; never invent them.
-- Receipts are local. No tool saves the Archicad project. After any unknown outcome,
-  inspect the model before preparing a new plan; never blindly retry a write.
+- Receipts are local. Save only within the authorized scope using the project save
+  workflow. After an unknown outcome, reconcile the original target and receipt
+  before any further write.
+- For a batch of edits in one project, use begin_model_task once and finish_model_task
+  once around the verified batch. Keep the individual operation receipts.
+- If the client cannot display MCP images, ask capture_view_image for output="file"
+  and use the returned local path. Do not relay the encoded image in chunks.
+- For workflows repeated across rooms, views or layouts, confirm the port, project
+  identity and active database. Use GUIDs read or selected in that context. Keep one
+  executor per live project. Read the actual template view and placed drawing and
+  record measured positions, reference levels and applicable tolerances.
+- Validate one complete pilot before repeating: write, read back after commit,
+  inspect the saved view and its placed drawing separately, and verify the save
+  receipt. Recheck affected links and frames after refresh or reopen. A preview or
+  view image alone cannot verify a layout. Share a single verified image artifact
+  per check when possible; do not infer positions from a blank canvas.
+- Track failures by target, stage and failure family across MCP and native actions.
+  Allow one attempt plus one correction based on new evidence. If it still fails,
+  use a proven fallback or move to independent work. Preserve original errors.
+  Use the last 20% of the time budget for checks and an authorized save. Report
+  partial saves separately and do not publish a layout that failed validation.
 """
 
 READ_ONLY = {"readOnlyHint": True, "openWorldHint": False}
@@ -150,9 +170,15 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         return ctx.request_context.lifespan_context["client"]
 
     @mcp.tool(annotations=READ_ONLY)
-    async def discover_archicad(ctx: Context) -> dict:
+    async def discover_archicad(
+        ctx: Context,
+        workflow: Literal["views", "annotations", "drawings", "publishing"] | None = None,
+        port: int | None = None,
+    ) -> dict:
         """List open Archicad instances: port, version, Tapir state, project name,
         element count and selection count. Changes nothing."""
+        if workflow is not None:
+            return await read.workflow_capabilities(client_of(ctx), workflow, port)
         return await read.discover_archicad(client_of(ctx))
 
     @mcp.tool(annotations=READ_ONLY)
@@ -2202,6 +2228,36 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
             client_of(ctx), dimensions, favorite, port, dry_run, confirmation_token
         )
 
+    @mcp.tool(annotations=WRITE)
+    async def create_exterior_dimensions(
+        ctx: Context,
+        favorite: str,
+        port: int,
+        sides: list[exterior_dimensions.ExteriorSide] | None = None,
+        offset: float = 0.5,
+        spacing: float = 0.2,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Preview/apply exterior chains on a floor plan using confirmed physical hotspots.
+
+        Omit sides to detect a closed axis-aligned four-wall perimeter and its opening
+        jambs on one story. Inspect the resulting chains after redraw.
+        Pass sides for individually specified facade chains.
+        Uses the exact Dimension favorite, rejects duplicates, and never saves the PLN.
+        Automatic mode refuses unsupported or ambiguous geometry.
+        """
+        return await exterior_dimensions.create_exterior_dimensions(
+            client_of(ctx),
+            sides,
+            favorite,
+            port,
+            dry_run,
+            confirmation_token,
+            offset=offset,
+            spacing=spacing,
+        )
+
     @mcp.tool(annotations=READ_ONLY)
     async def get_section_cut_elements(
         ctx: Context,
@@ -2418,13 +2474,18 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         ctx: Context,
         zoom: dict | None = None,
         port: int | None = None,
+        output: Literal["image", "file"] = "image",
     ) -> list:
         """Look at Archicad: return the active 2D window (plan, section, elevation,
         detail, worksheet) as a PNG, optionally zoomed to {xMin, yMin, xMax, yMax} in
         metres (the zoom is restored). Use it after every edit to check the result.
-        Never edits or saves. Needs the companion add-on (GetPlanWindowImage)."""
+        output="file" returns a PNG path on the server host instead of inline image data.
+        Never edits or saves the project. Needs the companion add-on (GetPlanWindowImage)."""
         result = await view_image.capture_view_image(client_of(ctx), zoom, port)
         data = base64.b64decode(result.pop("png_base64"))
+        if output == "file":
+            result["file_path"] = view_image.save_capture(data)
+            return [TextContent(type="text", text=json.dumps(result))]
         return [TextContent(type="text", text=json.dumps(result)), Image(data=data, format="png")]
 
     @mcp.tool(annotations=READ_ONLY)

@@ -1,3 +1,6 @@
+import json
+
+import httpx
 import pytest
 
 from archicad_mcp_aberto.connection import (
@@ -9,6 +12,7 @@ from archicad_mcp_aberto.connection import (
     discover,
     ports_from_env,
     resolve_port,
+    resolve_port_with_product_info,
 )
 from tests.unit.fake_archicad import FakeArchicad, fake_transport
 
@@ -111,3 +115,42 @@ def test_port_configuration_preserves_custom_ports_order_and_deduplicates():
 def test_port_configuration_reads_environment(monkeypatch):
     monkeypatch.setenv("ARCHICAD_MCP_PORTS", "19725,19723-19725")
     assert ports_from_env() == (19725, 19723, 19724)
+
+
+@pytest.mark.parametrize("port", [19723, None])
+async def test_product_resolution_reuses_only_current_operation_probe(port):
+    calls = []
+    product = {"version": 30, "buildNumber": 3001, "languageCode": "BRA", "extra": {"x": 1}}
+
+    def transport(request):
+        calls.append(json.loads(request.content))
+        return httpx.Response(200, json={"succeeded": True, "result": product})
+
+    async with ArchicadClient(ports=(19723,), transport=httpx.MockTransport(transport)) as c:
+        assert await resolve_port_with_product_info(c, port) == (19723, product)
+        assert len(calls) == 1
+        product = {**product, "buildNumber": 3002}
+        assert await resolve_port_with_product_info(c, port) == (19723, product)
+        assert len(calls) == 2
+    assert all(call == {"command": "API.GetProductInfo"} for call in calls)
+
+
+@pytest.mark.parametrize("port", [19723, None])
+async def test_product_resolution_preserves_busy(port):
+    async with client(FakeArchicad(19723, busy=True)) as c:
+        with pytest.raises(ArchicadBusy):
+            await resolve_port_with_product_info(c, port)
+
+
+async def test_product_resolution_preserves_ambiguity_and_invalid_port():
+    async with client(FakeArchicad(19723), FakeArchicad(19724)) as c:
+        with pytest.raises(AmbiguousTarget):
+            await resolve_port_with_product_info(c, None)
+        with pytest.raises(ValueError):
+            await resolve_port_with_product_info(c, 8080)
+
+
+async def test_product_resolution_preserves_no_instance():
+    async with client() as c:
+        with pytest.raises(NoInstance):
+            await resolve_port_with_product_info(c, None)

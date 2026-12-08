@@ -624,6 +624,10 @@
       "description": "See the current floor plan or other 2D window as an image."
     },
     {
+      "name": "create_exterior_dimensions",
+      "description": "Preview or create exterior dimensions for a rectangular perimeter."
+    },
+    {
       "name": "create_linear_dimensions",
       "description": "Preview or create associative dimensions between hotspots from a favorite."
     },
