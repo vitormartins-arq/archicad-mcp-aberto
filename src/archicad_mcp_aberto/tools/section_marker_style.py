@@ -108,12 +108,15 @@ async def _dispatch(client, receipt):
             item["mismatches"] = differences
 
 
-async def set_section_elevation_marker_style(client, edits, port, dry_run, confirmation_token):
+async def set_section_elevation_marker_style(
+    client, edits, port=None, dry_run=True, confirmation_token=None
+):
     if not 1 <= len(edits) <= 50:
         raise ValueError("Pass between 1 and 50 section/elevation markers.")
+    validated = [MarkerStyle.model_validate(edit) for edit in edits]
     return await write._write(
         client,
-        edits,
+        validated,
         port,
         dry_run,
         confirmation_token,

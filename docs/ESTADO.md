@@ -1,5 +1,12 @@
 # Estado atual
 
+- **R35 test candidate:** read section/elevation details through the Tapir
+  gateway and change marker size, text size, pens and line presentation with
+  preview, confirmation and readback. A live Archicad 30 BRA build 3001 /
+  Tapir 2.2.0 test verified the style on two sections and four elevations.
+  Marker text content is outside this tool's scope.
+
+
 - **Interior elevation dimensions:** convert wall hotspot type 2102 to the
   native general-edit witness (2100, index 0, preserving the corner subtype).
   In a disposable Archicad 30 BRA build 3001 session with Tapir 2.2.0, the
