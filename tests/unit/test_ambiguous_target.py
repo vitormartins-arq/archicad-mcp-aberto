@@ -68,6 +68,7 @@ from archicad_mcp_aberto.tools import (
     scenes,
     schedules,
     section_dimensions,
+    section_marker_style,
     sections,
     selection,
     solids,
@@ -439,6 +440,7 @@ INPUTS = {
     },
     "delete_elements": {"element_guids": [GUID]},
     "find_elements": {},
+    "set_section_elevation_marker_style": {"edits": [{"guid": GUID, "markerSize": 8}]},
     "set_property_values": {
         "changes": [{"element_guid": GUID, "property_guid": PROP, "value": "novo"}]
     },
@@ -623,6 +625,7 @@ TARGETED = {
         camera_paths,
         hotspot_dimensions,
         section_dimensions,
+        section_marker_style,
         model_tasks,
         attribute_properties,
         attributes_details,
