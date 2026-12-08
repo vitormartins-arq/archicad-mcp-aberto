@@ -187,7 +187,7 @@ class SectionPoint(write.InputModel):
     element_guid: str
     at: Literal["top", "bottom", "hotspot"]
     hotspot_id: Annotated[int, Field(gt=0, le=4294967295)] | None = None
-    hotspot_index: int | None = None
+    hotspot_index: Annotated[int, Field(gt=0)] | None = None
     near_x: float | None = None
 
     @field_validator("element_guid")
@@ -197,15 +197,15 @@ class SectionPoint(write.InputModel):
 
     @model_validator(mode="after")
     def hotspot_selector(self) -> SectionPoint:
-        if (self.at == "hotspot") != (self.hotspot_id is not None):
-            raise ValueError("at='hotspot' requires hotspot_id, and vice versa.")
-        if self.hotspot_index is not None and self.at != "hotspot":
-            raise ValueError("hotspot_index requires at='hotspot'.")
+        has_selector = self.hotspot_id is not None or self.hotspot_index is not None
+        if (self.at == "hotspot") != has_selector:
+            raise ValueError("at='hotspot' requires a hotspot ID or index.")
         return self
 
 
 class SectionDimension(write.InputModel):
     station_x: float
+    fixed: bool = False
     points: Annotated[list[SectionPoint], Field(min_length=2, max_length=50)]
 
     @model_validator(mode="after")
@@ -296,7 +296,7 @@ def _pick_object_hotspot(point: SectionPoint, entry: dict, candidates: list, lab
     hits = {
         (guid, h["x"], h["y"], h.get("in_index"))
         for guid, h in candidates
-        if h.get("suppl_un_id") == point.hotspot_id
+        if (h.get("suppl_un_id") or None) == point.hotspot_id
         and not h.get("node_type")
         and (point.hotspot_index is None or h.get("in_index") == point.hotspot_index)
     }
@@ -318,7 +318,7 @@ def _pick_object_hotspot(point: SectionPoint, entry: dict, candidates: list, lab
         "witness": {
             "sectionElementId": {"guid": guid},
             "inIndex": 0,
-            "supplUnId": point.hotspot_id,
+            "supplUnId": point.hotspot_id or 0,
             "nodeType": 0,
             "nodeStatus": 0,
             "location": {"x": x, "y": y},
@@ -366,6 +366,23 @@ async def _plan(client, plan_input, port, operation):
     navigator_guid, dimensions, favorite = plan_input
     port, target, _ = await write._context(client, port)
     parents = list(dict.fromkeys(p.element_guid for d in dimensions for p in d.points))
+    fixed = dimensions[0].fixed
+    if any(dimension.fixed != fixed for dimension in dimensions):
+        raise ValueError("Use separate batches for fixed and associative dimensions.")
+    database_id = None
+    if fixed:
+        databases = await client.tapir(
+            port,
+            "GetDatabaseIdFromNavigatorItemId",
+            {"navigatorItemIds": [{"navigatorItemId": {"guid": navigator_guid}}]},
+        )
+        rows = databases.get("databases") or []
+        database_id = (rows[0].get("databaseId") or {}).get("guid") if len(rows) == 1 else None
+        if not database_id:
+            raise ValueError("Cannot resolve this elevation's database.")
+        await _require_active_database(client, port, database_id)
+    elif any(p.at == "hotspot" and p.hotspot_id is None for d in dimensions for p in d.points):
+        raise ValueError("An index without a hotspot ID is only supported in fixed mode.")
     if len(parents) > MAX_PARENTS:
         raise ValueError(f"Pass at most {MAX_PARENTS} different elements.")
     response = await _cut(client, port, navigator_guid, parents)
@@ -392,6 +409,10 @@ async def _plan(client, plan_input, port, operation):
                 )
             points.append(_pick(point, entry, dimension.station_x, label))
         points.sort(key=lambda p: p["y"])
+        if fixed:
+            for point in points:
+                point["associative"] = False
+                point["witness"] = {"coordinate": {"x": point["x"], "y": point["y"]}}
         for low, high in zip(points, points[1:], strict=False):
             if high["y"] - low["y"] <= TOLERANCE:
                 raise ValueError(
@@ -419,6 +440,7 @@ async def _plan(client, plan_input, port, operation):
         "target": target,
         "navigator_guid": navigator_guid,
         "view_name": response.get("name"),
+        "fixed_database_id": database_id,
         "items": items,
     }
 
@@ -459,7 +481,78 @@ def _mismatches(item: dict, row: dict) -> list[str]:
     return problems
 
 
+async def _require_active_database(client, port, database_id):
+    window = await client.tapir(port, "GetCurrentWindowType")
+    if (window.get("databaseId") or {}).get("guid", "").upper() != database_id.upper():
+        raise ValueError("Open the requested elevation before placing fixed dimensions.")
+
+
+async def _dispatch_fixed(client, receipt, database_id):
+    items, port = receipt["items"], receipt["target"]["port"]
+    try:
+        await _require_active_database(client, port, database_id)
+    except (ValueError, ArchicadError) as exc:
+        for item in items:
+            item.update(status="failed", error=str(exc))
+        return
+
+    receipt["undo_scope"] = "The batch is one Undo step in Tapir."
+    payload = []
+    for item in items:
+        parameters = {**item["parameters"], "staticDimension": True}
+        if "favorite" in item:
+            parameters["favoriteName"] = item["favorite"]
+        payload.append(parameters)
+    try:
+        raw = await client.tapir(
+            port,
+            "CreateAssociativeDimensions",
+            {"dimensionsData": payload},
+            timeout=receipt["write_timeout_seconds"],
+        )
+    except ArchicadError as exc:
+        return solids._unknown(receipt, f"CreateAssociativeDimensions: {exc}")
+    rows = raw.get("elements")
+    if not isinstance(rows, list) or len(rows) != len(items):
+        return solids._unknown(receipt, "Unexpected Tapir dimension creation response.")
+    for item, row in zip(items, rows, strict=True):
+        guid = (row.get("elementId") or {}).get("guid")
+        if not guid:
+            item.update(status="failed" if "error" in row else "unknown", error=row)
+            continue
+        item["element_guid"] = guid.upper()
+        try:
+            readback = await client.tapir(
+                port,
+                "GetDimensionData",
+                {"elements": [{"elementId": {"guid": guid}}]},
+            )
+        except ArchicadError as exc:
+            item.update(status="unknown", error=str(exc))
+            continue
+        found = (readback.get("dimensionsData") or [{}])[0]
+        item["after"] = found
+        points = found.get("witnessPoints") or []
+        expected = [p["coordinate"] for p in item["parameters"]["witnessPoints"]]
+        verified = (
+            found.get("staticDimension") is True
+            and len(points) == len(expected)
+            and all(
+                not actual.get("elementId")
+                and all(
+                    abs((actual.get("coordinate") or {}).get(axis, math.inf) - target[axis])
+                    <= TOLERANCE
+                    for axis in ("x", "y")
+                )
+                for actual, target in zip(points, expected, strict=True)
+            )
+        )
+        item["status"] = "verified" if verified else "verification_failed"
+
+
 async def _dispatch(client, receipt):
+    if database_id := receipt.get("fixed_database_id"):
+        return await _dispatch_fixed(client, receipt, database_id)
     items, port = receipt["items"], receipt["target"]["port"]
     receipt["undo_scope"] = "The whole batch is one Undo step (Create Section Dimensions)."
     parameters = {
@@ -511,7 +604,9 @@ async def create_section_dimensions(
     or interior elevation (its Project Map item GUID). Each sits at station_x and measures
     points on model elements the view cuts. For top/bottom, near_x is optional. For an
     Object hotspot, pass at="hotspot", hotspot_id from get_section_cut_elements and,
-    if needed, hotspot_index to disambiguate. One
+    if needed, hotspot_index to disambiguate. Use fixed=true on every chain in the batch
+    to place static witness coordinates from the measured view, without model links.
+    In fixed mode an unambiguous hotspot_index alone can select a point. One
     Dimension favorite or the tool defaults. One Undo step; never saves."""
     if not 1 <= len(dimensions) <= MAX_DIMENSIONS:
         raise ValueError(f"Pass between 1 and {MAX_DIMENSIONS} dimensions.")
