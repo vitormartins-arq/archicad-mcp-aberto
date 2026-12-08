@@ -37,7 +37,22 @@ class ViewZoom(write.InputModel):
         return self
 
 
+SettingName = Annotated[str, Field(min_length=1, max_length=255)]
+NAMED_SETTINGS = {
+    "model_view_options": ("modelViewOptions", "displayOptions"),
+    "graphic_override_combination": ("graphicOverrideCombination", None),
+    "pen_set_name": ("penSetName", "penSet"),
+    "dimension_style": ("dimensionStyle", "dimensions"),
+    "renovation_filter_name": ("renovationFilterName", None),
+}
+
+
 class ViewSettingsChange(modify._Edit):
+    model_view_options: SettingName | None = None
+    graphic_override_combination: SettingName | None = None
+    pen_set_name: SettingName | None = None
+    dimension_style: SettingName | None = None
+    renovation_filter_name: SettingName | None = None
     drawing_scale: Annotated[int, Field(ge=1, le=1000000)] | None = None
     layer_combination: Annotated[str, Field(min_length=1, max_length=255)] | None = None
     zoom: ViewZoom | None = None
@@ -152,7 +167,26 @@ async def _plan(client, changes, port, operation):
             }
         if change.rotation is not None:
             native["rotation"] = change.rotation
+        flags = {}
+        for field, (key, flag) in NAMED_SETTINGS.items():
+            value = getattr(change, field)
+            if value is None:
+                continue
+            if not isinstance(before.get(key), str):
+                raise ValueError(f"Cannot read current {key} for view {change.guid}.")
+            native[key] = value
+            if flag is not None and (before.get("saveFlags") or {}).get(flag) is not True:
+                flags[flag] = True
+        if flags:
+            native["saveFlags"] = flags
         expected = {**deepcopy(before), **native}
+        if flags:
+            expected["saveFlags"] = {**(before.get("saveFlags") or {}), **flags}
+        if "renovationFilterName" in native and native["renovationFilterName"] != before.get(
+            "renovationFilterName"
+        ):
+            # Tapir resolves the exact project filter name to its GUID.
+            expected.pop("renovationFilterGuid", None)
         if change.zoom is not None:
             expected["saveZoom"] = True
         items.append(

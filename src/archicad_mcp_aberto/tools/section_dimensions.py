@@ -218,8 +218,16 @@ HOTS_ZMAX = 32
 def _node(hotspot: dict, at: str) -> dict | None:
     """Node fields for a hotspot, or None when the hotspot cannot hold an association."""
     node_type = hotspot.get("node_type") or 0
+    if node_type == 2102:
+        # Archicad's manually dimensioned wall corner in an interior elevation uses
+        # a general-edit witness. The hotspot's wall node type/index is discarded on rebuild.
+        return {
+            "inIndex": 0,
+            "nodeType": HOTS_GENERALEDIT,
+            "nodeStatus": hotspot.get("sub_type") or 0,
+        }
     if node_type:
-        # Walls, beams, columns: the hotspot already names its node (e.g. 2102 + subType).
+        # Other typed hotspots already identify their native witness node.
         return {
             "inIndex": hotspot.get("in_index") or 0,
             "nodeType": node_type,

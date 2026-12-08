@@ -135,7 +135,7 @@ async def test_stories_and_project():
 async def test_server_registers_current_tool_surface():
     server = create_server(lambda: client(model()))
     tools = await server.list_tools()
-    assert len(tools) == 190
+    assert len(tools) == 191
     writes = {
         "begin_model_task",
         "finish_model_task",
@@ -215,6 +215,7 @@ async def test_server_registers_current_tool_surface():
         "clone_to_view_map",
         "create_classification_items",
         "create_sections",
+        "set_section_elevation_marker_style",
         "create_favorites_from_elements",
         "set_attribute_property_values",
         "create_interior_elevations",

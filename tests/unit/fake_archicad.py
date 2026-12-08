@@ -2780,6 +2780,17 @@ class FakeArchicad:
             return ok({"addOnCommandResponse": {"success": True}})
         if name == "GetStories":
             return ok({"addOnCommandResponse": {"stories": self.stories}})
+        if name == "GetSectionsAndElevationsDetails":
+            return ok(
+                {
+                    "addOnCommandResponse": {
+                        "detailsOfElements": [
+                            {"name": "Section fixture", "id": "S-01", "markerSize": 5}
+                            for _ in args["elements"]
+                        ]
+                    }
+                }
+            )
         if name == "GetDetailsOfElements":
             out = []
             for e in args["elements"]:
