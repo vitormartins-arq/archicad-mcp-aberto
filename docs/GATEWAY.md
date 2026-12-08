@@ -185,3 +185,4 @@ Source: `RegisterCommand` calls in Tapir 1.7.0 `archicad-addon/Sources/AddOnMain
 - `Tapir.GetViewSettings`
 - `Tapir.GetZoneBoundaries`
 - `Tapir.GetZoneCategories`
+- `Tapir.GetSectionsAndElevationsDetails`

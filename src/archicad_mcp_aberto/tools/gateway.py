@@ -113,6 +113,7 @@ TAPIR_READ_COMMANDS = frozenset(
         "GetDesignOptions",
         "GetDetailsOfElements",
         "GetDimensionData",
+        "GetSectionsAndElevationsDetails",
         "GetDocumentRevisions",
         "GetElementPreviewImage",
         "GetElementTrims",

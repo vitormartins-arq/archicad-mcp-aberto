@@ -45,6 +45,7 @@ from archicad_mcp_aberto.tools import (
     publisher,
     read,
     revisions,
+    section_marker_style,
     view_image,
     write,
 )
@@ -1269,6 +1270,20 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         e.g. 'Tapir.GetHotlinks'; parameters are sent unchanged. Writes, saves and unlisted
         commands are refused; see docs/GATEWAY.md. Prefer the dedicated tools when one fits."""
         return await gateway.run_read_command(client_of(ctx), command, parameters, port)
+
+    @mcp.tool(annotations=WRITE)
+    async def set_section_elevation_marker_style(
+        ctx: Context,
+        edits: list[section_marker_style.MarkerStyle],
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Change native marker size, text size, pens or line presentation on existing cuts
+        and elevations. Marker and text sizes are in millimetres. Preview first; never saves."""
+        return await section_marker_style.set_section_elevation_marker_style(
+            client_of(ctx), edits, port, dry_run, confirmation_token
+        )
 
     @mcp.tool(annotations=WRITE)
     async def modify_labels(
