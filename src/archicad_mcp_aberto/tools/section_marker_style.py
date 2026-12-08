@@ -10,12 +10,12 @@ from archicad_mcp_aberto.tools.read import element_ids
 
 
 class MarkerStyle(write.InputModel):
-    guid: UUID
+    guid: UUID = Field(strict=False)
     markerSize: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     textSize: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     linePenIndex: int | None = Field(default=None, ge=1, le=255)
     textPenIndex: int | None = Field(default=None, ge=1, le=255)
-    lineTypeId: UUID | None = None
+    lineTypeId: UUID | None = Field(default=None, strict=False)
     continuous: bool | None = None
     showLineAtBeginning: bool | None = None
     showLineAtMiddle: bool | None = None
