@@ -1,5 +1,10 @@
 # Estado atual
 
+- **R33 test candidate:** exterior dimensions for a four-wall rectangular perimeter.
+  Tested on Archicad 30 BRA build 3001 with companion R50 and Tapir 2.2.0.
+  Native outer corners and window jambs survived redraw; duplicate preview
+  was refused and one Undo removed all four chains.
+
 - **R31 notebook acceptance / 7 December 2026:** Archicad 30 BRA build 3001
   with Tapir 2.1.0 passed PNG capture to file, tokenized move and Undo, and cloning
   same-name views with distinct source GUIDs in a disposable PLN. Discovery

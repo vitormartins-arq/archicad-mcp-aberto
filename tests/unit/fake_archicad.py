@@ -1356,6 +1356,8 @@ class FakeArchicad:
         args = params.get("addOnCommandParameters", {})
         self.tapir_calls.append(name)
         self.tapir_requests.append({"command": name, "parameters": deepcopy(args)})
+        if name == "GetCurrentWindowType":
+            return ok({"addOnCommandResponse": {"currentWindowType": "FloorPlan"}})
         if name == "CreateDrawings":
             # Shapes from the Tapir 1.7.0 source (DocumentCreationCommands.cpp); not live.
             placeable = {"StoryItem", "ScheduleItem", "WorksheetDrawingItem"}

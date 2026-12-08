@@ -25,6 +25,7 @@ from archicad_mcp_aberto.tools import (
     drawings,
     edit,
     element_structure,
+    exterior_dimensions,
     favorites,
     gateway,
     grids,
@@ -279,6 +280,36 @@ INPUTS = {
     "check_dimensions_over_hotspots": {"element_guids": [GUID]},
     "get_plan_window_image": {},
     "get_dimensions": {"element_guids": [GUID]},
+    "create_exterior_dimensions": {
+        "favorite": "COTA",
+        "sides": [
+            {
+                "start": {"x": 0, "y": 0},
+                "end": {"x": 1, "y": 0},
+                "outside": "left",
+                "offset": 0.5,
+                "spacing": 0.2,
+                "chains": [
+                    {
+                        "points": [
+                            {
+                                "element_guid": GUID,
+                                "in_index": 1,
+                                "kind": "wall_corner",
+                                "position": {"x": 0, "y": 0},
+                            },
+                            {
+                                "element_guid": GUID,
+                                "in_index": 2,
+                                "kind": "wall_corner",
+                                "position": {"x": 1, "y": 0},
+                            },
+                        ]
+                    }
+                ],
+            }
+        ],
+    },
     "create_linear_dimensions": {
         "dimensions": [
             {
@@ -607,6 +638,7 @@ TARGETED = {
         renames,
         edit,
         element_structure,
+        exterior_dimensions,
         element_structure,
         favorites,
         gateway,
@@ -761,6 +793,9 @@ async def test_reversing_probe_order_does_not_select_first_instance(name):
 @pytest.mark.parametrize("port", [19723, 19724])
 async def test_explicit_port_reaches_only_requested_instance(name, port):
     first, second = instances()
+    if name == "create_exterior_dimensions":
+        for instance in (first, second):
+            instance.details[GUID] = {"type": "Wall", "floorIndex": 0, "layerIndex": 1}
     if name in {"modify_walls", "create_windows", "create_doors", "create_associative_dimensions"}:
         for instance in (first, second):
             instance.details[GUID] = deepcopy(CREATE_WALLS_FIXTURE["wall_details"])
@@ -927,6 +962,8 @@ async def test_instance_inventory_tools_report_both_without_selecting(name):
 async def test_write_apply_requires_explicit_port_before_dispatch(name, tmp_path, monkeypatch):
     monkeypatch.setenv("ARCHICAD_MCP_RECEIPTS_DIR", str(tmp_path / "receipts"))
     first, second = instances()
+    if name == "create_exterior_dimensions":
+        second.details[GUID] = {"type": "Wall", "floorIndex": 0, "layerIndex": 1}
     if name in {"create_windows", "create_doors", "create_associative_dimensions"}:
         second.details[GUID] = deepcopy(CREATE_WALLS_FIXTURE["wall_details"])
     if name == "set_layer_settings":

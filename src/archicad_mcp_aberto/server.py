@@ -24,6 +24,7 @@ from archicad_mcp_aberto.tools import (
     drafting,
     edit,
     element_structure,
+    exterior_dimensions,
     favorites,
     gateway,
     hotlinks,
@@ -2225,6 +2226,36 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         Needs the ArchicadMcpAberto add-on. Never saves."""
         return await hotspot_dimensions_tool.create_linear_dimensions(
             client_of(ctx), dimensions, favorite, port, dry_run, confirmation_token
+        )
+
+    @mcp.tool(annotations=WRITE)
+    async def create_exterior_dimensions(
+        ctx: Context,
+        favorite: str,
+        port: int,
+        sides: list[exterior_dimensions.ExteriorSide] | None = None,
+        offset: float = 0.5,
+        spacing: float = 0.2,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Preview/apply exterior chains on a floor plan using confirmed physical hotspots.
+
+        Omit sides to detect a closed axis-aligned four-wall perimeter and its opening
+        jambs on one story. Inspect the resulting chains after redraw.
+        Pass sides for individually specified facade chains.
+        Uses the exact Dimension favorite, rejects duplicates, and never saves the PLN.
+        Automatic mode refuses unsupported or ambiguous geometry.
+        """
+        return await exterior_dimensions.create_exterior_dimensions(
+            client_of(ctx),
+            sides,
+            favorite,
+            port,
+            dry_run,
+            confirmation_token,
+            offset=offset,
+            spacing=spacing,
         )
 
     @mcp.tool(annotations=READ_ONLY)

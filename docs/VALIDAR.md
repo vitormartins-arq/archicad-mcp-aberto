@@ -621,6 +621,41 @@ porta 19724. Código do branch baixado em ZIP. Sem salvar, apagar nem Desfazer.
   `inIndex` 1 e 2 é o começo e o fim da linha de referência?), que ela acompanha a
   parede quando a parede é movida, e o recibo `verified`.
 
+## Cotagem exterior automática
+
+A [função nativa do Archicad 30](https://help.graphisoft.com/AC/30/INT/Topics/070_Documentation/070_Documentation-49.html)
+abre um diálogo e exige indicação de direção e implantação na planta. O SDK
+30 consultado não expõe uma chamada documentada para esse fluxo sem interface.
+`ACAPI_Grouping_Tool` não inclui cotagem entre os comandos aceitos.
+
+A primeira versão de `create_exterior_dimensions` coloca as cadeias a partir
+de linhas de fachada e testemunhas físicas confirmadas pelo operador. Recebe
+o índice e a posição de cada hotspot, coteja com a consulta nativa e rejeita
+ambiguidades. A descoberta automática do perímetro e o reconhecimento de
+faces de núcleo e critérios de abertura permanecem pendentes.
+
+Roteiro da implementação completa sobre cotas associativas:
+
+1. Identificar a instância e o banco da planta. Resolver paredes e aberturas
+   pelos GUIDs informados ou pela seleção da instância confirmada.
+2. Planejar cadeias separadas para total, geometria externa, estrutura e vãos.
+   Expor lados e direção, primeira implantação, espaçamento, faces externas ou
+   de núcleo e critérios de portas e janelas. Sinalizar opções sem referência
+   associativa comprovada. Não substituir faces ou vãos por extremos de caixas.
+3. Resolver favorito, vegetal e estilo na instalação. Mostrar na prévia as
+   referências nativas, a posição das cadeias, cotas já existentes e omissões.
+   O `create_associative_dimensions` atual só cobre extremidades de linha de
+   referência de paredes retas em um pavimento. O suporte a faces e vãos exige
+   validar testemunhas nativas específicas.
+4. Aplicar uma amostra em PLN descartável e reler GUIDs, vínculos e medidas.
+   Conferir a planta em imagem, mover uma parede e uma abertura de teste e
+   reconstruir para provar a associação. Conferir Desfazer e repetir a prévia
+   para detectar duplicatas. Testar erro em um item e relatar o que persistiu.
+
+O ensaio deve incluir planta retangular, fachada com recuo, fachada oblíqua,
+parede composta, uma porta e uma janela. Comparar o resultado visual e as
+referências com o exemplar nativo antes de ampliar a cobertura. A aplicação automática foi validada no Archicad 30 para quatro paredes ortogonais e uma janela, incluindo redesenho, rejeição de duplicata e Desfazer. Outros casos ainda estão pendentes.
+
 ## Lote do Claude C15: luminárias
 
 - [ ] **create_lamps.** No projeto novo: "Ponha uma luminária <peça> em (1,2), a 2,60 m."

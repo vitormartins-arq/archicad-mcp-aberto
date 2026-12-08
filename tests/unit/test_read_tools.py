@@ -135,7 +135,7 @@ async def test_stories_and_project():
 async def test_server_registers_current_tool_surface():
     server = create_server(lambda: client(model()))
     tools = await server.list_tools()
-    assert len(tools) == 189
+    assert len(tools) == 190
     writes = {
         "begin_model_task",
         "finish_model_task",
@@ -223,6 +223,7 @@ async def test_server_registers_current_tool_surface():
         "create_morphs",
         "create_wall_thickness_dimensions",
         "create_linear_dimensions",
+        "create_exterior_dimensions",
         "open_navigator_item",
         "fit_in_window",
         "window_zoom",

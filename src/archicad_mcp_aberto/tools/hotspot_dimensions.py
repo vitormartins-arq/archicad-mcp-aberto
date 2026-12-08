@@ -208,8 +208,10 @@ def _signature(witnesses: list[dict], direction: dict) -> tuple:
     return tuple(points), round(x, 4) + 0.0, round(y, 4) + 0.0
 
 
-async def _existing_signatures(client, port) -> dict[tuple, str]:
+async def _existing_signatures(client, port, *, strict=False) -> dict[tuple, str]:
     listed = await client.tapir(port, "GetElementsByType", {"elementType": "Dimension"})
+    if strict and not isinstance(listed.get("elements"), list):
+        raise ValueError("Cannot verify the dimension inventory.")
     guids = [e["elementId"]["guid"].upper() for e in listed.get("elements", [])]
     out = {}
     for start in range(0, len(guids), 500):
@@ -218,6 +220,8 @@ async def _existing_signatures(client, port) -> dict[tuple, str]:
         for guid, row in zip(chunk, _rows(response, len(chunk), "GetDimensions"), strict=True):
             if "error" not in row and isinstance(row.get("direction"), dict):
                 out[_signature(row.get("witnessPoints") or [], row["direction"])] = guid
+            elif strict:
+                raise ValueError(f"Cannot verify existing dimension {guid}.")
     return out
 
 
@@ -238,21 +242,25 @@ async def _measured_elements(client, guids, port):
     return port, target, rows
 
 
-async def _plan(client, plan_input, port, operation):
+async def _plan(client, plan_input, port, operation, *, measured=None, strict=False):
     dimensions, favorite, replacing = plan_input
     guids = list(dict.fromkeys(w.element_guid for d in dimensions for w in d.witnesses))
     if len(guids) > MAX_ELEMENTS:
         raise ValueError(f"Pass at most {MAX_ELEMENTS} different elements.")
-    port, target, rows = await _measured_elements(client, guids, port)
+    if measured is None:
+        port, target, rows = await _measured_elements(client, guids, port)
+        response = await _addon(client, port, "GetElementHotspots", {"elements": _ids(guids)})
+        hotspots = dict(zip(guids, _rows(response, len(guids), "GetElementHotspots"), strict=True))
+    else:
+        port, target, element_rows, hotspots = measured
+        rows = [element_rows[guid] for guid in guids]
     floors = {g: r.get("floorIndex") for g, r in zip(guids, rows, strict=True)}
     settings = None
     if favorite is not None:
         settings = (await _addon(client, port, "GetDimensionFavorite", {"name": favorite}))[
             "settings"
         ]
-    response = await _addon(client, port, "GetElementHotspots", {"elements": _ids(guids)})
-    hotspots = dict(zip(guids, _rows(response, len(guids), "GetElementHotspots"), strict=True))
-    existing = await _existing_signatures(client, port)
+    existing = await _existing_signatures(client, port, strict=strict)
     existing = {k: v for k, v in existing.items() if v not in replacing}
     items = []
     for i, dimension in enumerate(dimensions):
