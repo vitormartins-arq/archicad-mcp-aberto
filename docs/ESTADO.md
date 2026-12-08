@@ -1,5 +1,10 @@
 # Estado atual
 
+- **R36 test candidate:** saved views support named model view options, graphic
+  overrides, pen sets, dimension styles and renovation filters. A disposable
+  Archicad 30 BRA / Tapir 2.2.0 test verified model view options, overrides,
+  pens and renovation filter while preserving zoom, rotation and view source.
+
 - **R35 test candidate:** read section/elevation details through the Tapir
   gateway and change marker size, text size, pens and line presentation with
   preview, confirmation and readback. A live Archicad 30 BRA build 3001 /
