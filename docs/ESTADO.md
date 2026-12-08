@@ -1,6 +1,6 @@
 # Estado atual
 
-- **Saved view opening and active scale:** open by View Map item identity to
+- **R39 test candidate — saved view opening and active scale:** open by View Map item identity to
   apply saved settings and compare the active and stored drawing scales. A
   preview/apply fallback sets only the matching active database's scale.
   Tested by MCP STDIO on a disposable elevation in Archicad 30 BRA build 3001
