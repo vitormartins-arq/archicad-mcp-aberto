@@ -1,5 +1,6 @@
 """Preview and verify section/elevation marker presentation changes through Tapir."""
 
+from typing import Literal
 from uuid import UUID
 
 from pydantic import Field
@@ -20,6 +21,15 @@ class MarkerStyle(write.InputModel):
     showLineAtBeginning: bool | None = None
     showLineAtMiddle: bool | None = None
     showLineAtEnd: bool | None = None
+    modelUncutSurfaceFillType: (
+        Literal["PenColor", "MaterialColorShaded", "MaterialColorNonShaded"] | None
+    ) = None
+    useUncutSurfaceFill: bool | None = None
+    useUncutSurfaceFillInDistantArea: bool | None = None
+    markedDistantArea: bool | None = None
+    storyHandleAppearance: Literal["None", "DisplayOnly", "All"] | None = None
+    storyHandleLeftMarkerOffset: float | None = Field(default=None, allow_inf_nan=False)
+    storyHandleRightMarkerOffset: float | None = Field(default=None, allow_inf_nan=False)
 
 
 async def _read(client, port, guids):

@@ -1279,8 +1279,9 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         dry_run: bool = True,
         confirmation_token: str | None = None,
     ) -> dict:
-        """Change native marker size, text size, pens or line presentation on existing cuts
-        and elevations. Marker and text sizes are in millimetres. Preview first; never saves."""
+        """Change native presentation on existing cuts and elevations: marker size, text,
+        pens, line, uncut fills, distant area and story levels. Marker and text sizes are in
+        millimetres. Preview and readback; never saves."""
         return await section_marker_style.set_section_elevation_marker_style(
             client_of(ctx), edits, port, dry_run, confirmation_token
         )
