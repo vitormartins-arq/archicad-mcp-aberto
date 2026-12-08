@@ -45,6 +45,7 @@ from archicad_mcp_aberto.tools import (
     publisher,
     read,
     revisions,
+    section_marker_style,
     view_image,
     write,
 )
@@ -1271,6 +1272,20 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         return await gateway.run_read_command(client_of(ctx), command, parameters, port)
 
     @mcp.tool(annotations=WRITE)
+    async def set_section_elevation_marker_style(
+        ctx: Context,
+        edits: list[section_marker_style.MarkerStyle],
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Change native marker size, text size, pens or line presentation on existing cuts
+        and elevations. Marker and text sizes are in millimetres. Preview first; never saves."""
+        return await section_marker_style.set_section_elevation_marker_style(
+            client_of(ctx), edits, port, dry_run, confirmation_token
+        )
+
+    @mcp.tool(annotations=WRITE)
     async def modify_labels(
         ctx: Context,
         labels: list[modify.LabelModify],
@@ -1449,10 +1464,10 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         dry_run: bool = True,
         confirmation_token: str | None = None,
     ) -> dict:
-        """Preview/set drawing_scale, layer_combination, zoom box in model metres and/or
-        rotation in radians for up to 100 PublicViewMap views. Read-back checks settings
-        unchanged except requested fields. No guaranteed Navigator Undo; previous values
-        retained. Explicit apply port, single-use token and receipt; never saves/publishes.
+        """Preview changes to saved views: scale, layers, model view options, graphic overrides,
+        pen set, dimension style, renovation filter, zoom and rotation. Checks read-back;
+        apply with an explicit port and a single-use token. No guaranteed Navigator Undo;
+        previous settings are kept in the receipt. Never saves or publishes.
         """
         return await views_tool.set_view_settings(
             client_of(ctx), changes, port, dry_run, confirmation_token

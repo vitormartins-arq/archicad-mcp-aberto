@@ -350,6 +350,11 @@ OPERATIONS = {
         "move_receipt_id",
         "Each element moves by its vector; boxes are checked after.",
     ),
+    "set_section_elevation_marker_style": (
+        "marker style change",
+        "change_receipt_id",
+        "Only the requested native presentation fields are sent to Tapir.",
+    ),
     "set_property_values": (
         "property change",
         "change_receipt_id",
