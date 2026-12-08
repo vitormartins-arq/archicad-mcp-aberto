@@ -1,5 +1,11 @@
 # Estado atual
 
+- **R37 test candidate:** extend the native section/elevation presentation tool
+  with uncut-surface fills, marked distant area and story-marker settings. All
+  seven fields were changed on a disposable elevation in Archicad 30 BRA build
+  3001 / Tapir 2.2.0. Readback confirmed the original geometry, element, ID,
+  Project Map item and source database.
+
 - **R36 test candidate:** saved views support named model view options, graphic
   overrides, pen sets, dimension styles and renovation filters. A disposable
   Archicad 30 BRA / Tapir 2.2.0 test verified model view options, overrides,
