@@ -135,8 +135,10 @@ async def test_stories_and_project():
 async def test_server_registers_current_tool_surface():
     server = create_server(lambda: client(model()))
     tools = await server.list_tools()
-    assert len(tools) == 191
+    assert len(tools) == 194
     writes = {
+        "open_saved_view",
+        "apply_saved_view_scale",
         "begin_model_task",
         "finish_model_task",
         "create_camera_paths_from_views",
@@ -256,7 +258,7 @@ async def test_server_registers_current_tool_surface():
     }
     reads = [t for t in tools if t.name not in writes]
     creation = next(t for t in tools if t.name == "create_walls")
-    assert len(reads) == 75
+    assert len(reads) == 76
     assert all(t.annotations and t.annotations.readOnlyHint for t in reads)
     assert creation.annotations and not creation.annotations.readOnlyHint
     assert creation.annotations.destructiveHint and not creation.annotations.idempotentHint

@@ -1,5 +1,11 @@
 # Estado atual
 
+- **Saved view opening and active scale:** open by View Map item identity to
+  apply saved settings and compare the active and stored drawing scales. A
+  preview/apply fallback sets only the matching active database's scale.
+  Tested by MCP STDIO on a disposable elevation in Archicad 30 BRA build 3001
+  / Tapir 2.2.0: correct opening at 1:100 and verified fallback from 1:50 to 1:100.
+
 - **R38 test candidate:** fixed section-dimension chains can use exact projected
   object hotspots. The 0.60 m floor-to-axis chain at hotspot 20100 of the LAB
   hydraulic object 1.2.6 retained both witness coordinates and its GUID after

@@ -2216,6 +2216,34 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
             client_of(ctx), navigator_item_guid, port
         )
 
+    @mcp.tool(annotations=VIEW)
+    async def open_saved_view(ctx: Context, view_guid: str, port: int | None = None) -> dict:
+        """Open a saved View Map item by GUID and report saved and active scale."""
+        return await window_capture_tool.open_saved_view(client_of(ctx), view_guid, port)
+
+    @mcp.tool(annotations=READ_ONLY)
+    async def get_active_view_scale(ctx: Context, port: int | None = None) -> dict:
+        """Read the active window identity and drawing scale denominator."""
+        return await window_capture_tool.get_active_view_scale(client_of(ctx), port)
+
+    @mcp.tool(annotations=WRITE)
+    async def apply_saved_view_scale(
+        ctx: Context,
+        view_guid: str,
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Apply a saved view's scale to its active window only, with preview and readback.
+        Does not edit the saved view or Drawing elements and never saves the project."""
+        return await window_capture_tool.apply_saved_view_scale(
+            client_of(ctx),
+            view_guid,
+            port,
+            dry_run,
+            confirmation_token,
+        )
+
     @mcp.tool(annotations=READ_ONLY)
     async def get_plan_window_image(
         ctx: Context, zoom: dict[str, float] | None = None, port: int | None = None

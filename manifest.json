@@ -620,6 +620,18 @@
       "description": "Show a story, section, detail, worksheet or layout from the navigator."
     },
     {
+      "name": "open_saved_view",
+      "description": "Open a saved view and compare the active and saved scales."
+    },
+    {
+      "name": "get_active_view_scale",
+      "description": "Read the active window and its drawing scale."
+    },
+    {
+      "name": "apply_saved_view_scale",
+      "description": "Preview or apply a saved view's scale to its active window."
+    },
+    {
       "name": "check_dimensions_over_hotspots",
       "description": "List dimension lines crossing or close to the hotspot area of given elements."
     },

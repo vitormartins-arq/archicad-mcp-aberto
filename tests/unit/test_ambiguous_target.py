@@ -80,6 +80,7 @@ from archicad_mcp_aberto.tools import (
     views,
     voids,
     wall_dimensions,
+    window_capture,
     write,
     zone_categories,
     zones,
@@ -180,6 +181,9 @@ INPUTS = {
     "get_design_options_for_elements": {"element_guids": [GUID]},
     "list_layer_combinations": {},
     "set_layer_settings": {"changes": [{"layer": "Editable", "locked": False}]},
+    "open_saved_view": {"view_guid": GUID},
+    "get_active_view_scale": {},
+    "apply_saved_view_scale": {"view_guid": GUID},
     "get_view_settings": {"view_guids": ["77777777-7777-4777-8777-000000000003"]},
     "set_view_settings": {
         "changes": [{"guid": "77777777-7777-4777-8777-000000000003", "drawing_scale": 100}]
@@ -710,6 +714,14 @@ TARGETED = {
     and "port" in inspect.signature(function).parameters
 }
 
+TARGETED.update(
+    {
+        "open_saved_view": window_capture.open_saved_view,
+        "get_active_view_scale": window_capture.get_active_view_scale,
+        "apply_saved_view_scale": window_capture.apply_saved_view_scale,
+    }
+)
+
 
 def instances(second_state="ready"):
     first = FakeArchicad(
@@ -824,6 +836,11 @@ async def test_explicit_port_reaches_only_requested_instance(name, port):
             if name in REMOVALS:
                 instance.solid_links[(GUID, PROP)] = {"operation": "Subtraction", "linkFlags": {}}
                 instance.element_trims[(GUID, PROP)] = "KeepInside"
+    if name in {"open_saved_view", "apply_saved_view_scale"}:
+        for instance in (first, second):
+            instance.view_settings[GUID] = {"drawingScale": 25}
+            instance.nav_databases[GUID] = PROP
+            instance.active_view_database = PROP
     if name == "update_drawings":
         for instance in (first, second):
             database = instance.nav_databases["88888888-8888-4888-8888-000000000013"]

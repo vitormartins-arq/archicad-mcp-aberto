@@ -636,6 +636,8 @@ class FakeArchicad:
     opening_unhosted: bool = False
     connected_error: bool = False
 
+    active_view_database: str | None = None
+    active_drawing_scale: float = 100.0
     view_settings: dict[str, dict] = field(
         default_factory=lambda: deepcopy(VIEW_SETTINGS_FIXTURE["views"])
     )
@@ -1357,7 +1359,18 @@ class FakeArchicad:
         self.tapir_calls.append(name)
         self.tapir_requests.append({"command": name, "parameters": deepcopy(args)})
         if name == "GetCurrentWindowType":
-            return ok({"addOnCommandResponse": {"currentWindowType": "FloorPlan"}})
+            window = {"currentWindowType": "FloorPlan"}
+            if self.active_view_database is not None:
+                window["databaseId"] = {"guid": self.active_view_database}
+            return ok({"addOnCommandResponse": window})
+        if name == "GetCurrentWindowDrawingScale":
+            return ok({"addOnCommandResponse": {"scale": self.active_drawing_scale}})
+        if name == "ChangeWindow" and "navigatorItemId" in args:
+            # Response shape observed on an Archicad 30 elevation through Tapir 2.2.0.
+            guid = args["navigatorItemId"]["guid"]
+            self.active_view_database = self.nav_databases[guid]
+            self.active_drawing_scale = self.view_settings[guid]["drawingScale"]
+            return ok({"addOnCommandResponse": {"success": True}})
         if name == "CreateDrawings":
             # Shapes from the Tapir 1.7.0 source (DocumentCreationCommands.cpp); not live.
             placeable = {"StoryItem", "ScheduleItem", "WorksheetDrawingItem"}

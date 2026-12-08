@@ -254,6 +254,11 @@ def _segments_intersect(a: Point, b: Point, c: Point, d: Point) -> bool:
 
 # operation -> (noun used in messages, per-item receipt key, note shown with a preview)
 OPERATIONS = {
+    "apply_saved_view_scale": (
+        "saved view scale",
+        "active_scale_receipt_id",
+        "Only the active window scale is changed.",
+    ),
     "create_windows": (
         "window",
         "window_receipt_id",

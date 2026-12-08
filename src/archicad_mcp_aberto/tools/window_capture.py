@@ -10,18 +10,21 @@ but it must not be minimized.
 from __future__ import annotations
 
 import ctypes
+import math
 import struct
 import sys
 import zlib
+from uuid import UUID
 
 from archicad_mcp_aberto.connection import (
     AddOnError,
     ArchicadBusy,
     ArchicadClient,
+    ArchicadError,
     CommandNotRegistered,
     resolve_port,
 )
-from archicad_mcp_aberto.tools import scenes
+from archicad_mcp_aberto.tools import scenes, views, write
 
 PW_RENDERFULLCONTENT = 2
 SRCCOPY_BI_RGB = 0
@@ -242,3 +245,141 @@ async def pan_window(
         "yMax": current["yMax"] + up,
     }
     return await window_zoom(client, moved, port)
+
+
+async def _saved_view_target(client, port, guid):
+    settings = (await views._settings(client, port, [guid]))[0]
+    scale = settings.get("drawingScale")
+    if "error" in settings or not isinstance(scale, (int, float)) or not 1 <= scale <= 30000:
+        raise ValueError("Pass a saved View Map item with a readable drawing scale.")
+    found = await client.tapir(
+        port,
+        "GetDatabaseIdFromNavigatorItemId",
+        {"navigatorItemIds": [{"navigatorItemId": {"guid": guid}}]},
+    )
+    rows = found.get("databases", [])
+    database = (rows[0].get("databaseId") or {}).get("guid") if len(rows) == 1 else None
+    if not database:
+        raise ValueError("The saved view has no readable database.")
+    return str(UUID(database)).upper(), scale
+
+
+async def _active_scale(client, port, database=None):
+    window = await client.tapir(port, "GetCurrentWindowType")
+    current = (window.get("databaseId") or {}).get("guid", "").upper()
+    if database is not None and current != database:
+        raise ValueError("The active window does not match the saved view's database.")
+    scale = (await client.tapir(port, "GetCurrentWindowDrawingScale")).get("scale")
+    if not isinstance(scale, (int, float)) or not math.isfinite(scale) or scale <= 0:
+        raise ValueError("Tapir did not return a valid active drawing scale.")
+    return {"port": port, **window, "scale": scale}
+
+
+async def get_active_view_scale(client: ArchicadClient, port: int | None = None) -> dict:
+    return await _active_scale(client, await resolve_port(client, port))
+
+
+async def open_saved_view(client: ArchicadClient, view_guid: str, port: int | None = None) -> dict:
+    guid = str(UUID(view_guid)).upper()
+    port = await resolve_port(client, port)
+    database, saved_scale = await _saved_view_target(client, port, guid)
+    response = await client.tapir(port, "ChangeWindow", {"navigatorItemId": {"guid": guid}})
+    if response.get("success") is not True:
+        raise ValueError(f"Tapir could not open the saved view: {response}")
+    active = await _active_scale(client, port, database)
+    return {
+        **active,
+        "view_guid": guid,
+        "saved_scale": saved_scale,
+        "scale_matches": math.isclose(active["scale"], saved_scale, abs_tol=1e-8),
+    }
+
+
+async def _plan_saved_scale(client, guid, port, operation):
+    port, target, _ = await write._context(client, port)
+    database, scale = await _saved_view_target(client, port, guid)
+    before = await _active_scale(client, port, database)
+    if before.get("currentWindowType") not in {
+        "FloorPlan",
+        "Section",
+        "Elevation",
+        "InteriorElevation",
+        "Detail",
+        "Worksheet",
+        "3DDocument",
+    }:
+        raise ValueError("The active window is not a supported model view.")
+    return {
+        "operation": operation,
+        "target": target,
+        "items": [
+            {
+                "index": 0,
+                "status": "ready",
+                "view_guid": guid,
+                "database_guid": database,
+                "before": before,
+                "parameters": {"scale": scale, "rebuild": True},
+            }
+        ],
+    }
+
+
+async def _apply_saved_scale(client, receipt):
+    item = receipt["items"][0]
+    port = receipt["target"]["port"]
+    try:
+        before = await _active_scale(client, port, item["database_guid"])
+    except (ArchicadError, ValueError) as exc:
+        item.update(status="failed", error=str(exc))
+        return
+    if before != item["before"]:
+        item.update(status="failed", error="The active window or scale changed since planning.")
+        return
+    wanted = item["parameters"]["scale"]
+    if not math.isclose(before["scale"], wanted, abs_tol=1e-8):
+        try:
+            result = await client.tapir(
+                port,
+                "SetCurrentWindowDrawingScale",
+                item["parameters"],
+                timeout=receipt["write_timeout_seconds"],
+            )
+        except ArchicadError as exc:
+            item.update(status="unknown", error=str(exc))
+            return
+        if result.get("success") is not True:
+            item.update(
+                status="failed" if result.get("success") is False else "unknown", error=result
+            )
+            return
+    try:
+        after = await _active_scale(client, port, item["database_guid"])
+    except (ArchicadError, ValueError) as exc:
+        item.update(status="unknown", error=str(exc))
+        return
+    item.update(
+        after=after,
+        status="verified"
+        if math.isclose(after["scale"], wanted, abs_tol=1e-8)
+        else "verification_failed",
+    )
+
+
+async def apply_saved_view_scale(
+    client: ArchicadClient,
+    view_guid: str,
+    port: int | None = None,
+    dry_run: bool = True,
+    confirmation_token: str | None = None,
+) -> dict:
+    return await write._write(
+        client,
+        str(UUID(view_guid)).upper(),
+        port,
+        dry_run,
+        confirmation_token,
+        "apply_saved_view_scale",
+        planner_override=_plan_saved_scale,
+        dispatcher_override=_apply_saved_scale,
+    )

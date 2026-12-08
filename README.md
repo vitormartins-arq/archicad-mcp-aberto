@@ -27,8 +27,8 @@ The server only talks to `localhost`. It sends no telemetry and makes no interne
 
 ## Status
 
-Pre-alpha with **191 registered tools**: **75 read-only**, **8 view/session actions** and
-**108 project or model writes**. The broad surface is already useful, but pre-alpha is
+Pre-alpha with **194 registered tools**: **76 read-only**, **9 view/session actions** and
+**109 project or model writes**. The broad surface is already useful, but pre-alpha is
 intentional: older tools have recorded live validation while several newer tools still
 need operator checks in Archicad. The table below is the current registered surface, and
 the manifest test prevents it from drifting away from the server.
