@@ -1464,10 +1464,10 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         dry_run: bool = True,
         confirmation_token: str | None = None,
     ) -> dict:
-        """Preview/set drawing_scale, layer_combination, zoom box in model metres and/or
-        rotation in radians for up to 100 PublicViewMap views. Read-back checks settings
-        unchanged except requested fields. No guaranteed Navigator Undo; previous values
-        retained. Explicit apply port, single-use token and receipt; never saves/publishes.
+        """Preview changes to saved views: scale, layers, model view options, graphic overrides,
+        pen set, dimension style, renovation filter, zoom and rotation. Checks read-back;
+        apply with an explicit port and a single-use token. No guaranteed Navigator Undo;
+        previous settings are kept in the receipt. Never saves or publishes.
         """
         return await views_tool.set_view_settings(
             client_of(ctx), changes, port, dry_run, confirmation_token
