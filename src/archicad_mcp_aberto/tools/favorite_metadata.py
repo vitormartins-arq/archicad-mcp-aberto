@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import tempfile
 import time
 from copy import deepcopy
 from dataclasses import dataclass, field
+from pathlib import Path
 from uuid import uuid4
 from weakref import WeakKeyDictionary
 
@@ -14,7 +17,6 @@ from pydantic import model_validator
 from archicad_mcp_aberto.connection import ArchicadError, resolve_port
 from archicad_mcp_aberto.tools import grids, model_tasks, write
 from archicad_mcp_aberto.tools.surface_management import guid
-
 
 SUPPORTED_TYPES = ("Wall", "Slab", "Object", "Lamp")
 
@@ -33,8 +35,14 @@ class FavoritePatch(write.InputModel):
 
     @model_validator(mode="after")
     def checked(self):
-        if self.element_type not in SUPPORTED_TYPES or not self.name.strip() or self.name != self.name.strip():
-            raise ValueError("An exact existing favorite name and supported element type are required.")
+        if (
+            self.element_type not in SUPPORTED_TYPES
+            or not self.name.strip()
+            or self.name != self.name.strip()
+        ):
+            raise ValueError(
+                "An exact existing favorite name and supported element type are required."
+            )
         if not any((self.layer_guid, self.classification, self.structural_function_guid)):
             raise ValueError("Request at least one metadata change.")
         for value in (self.layer_guid, self.structural_function_guid):
@@ -84,6 +92,36 @@ async def get_favorite_metadata(client, name, element_type="Wall", port=None):
             raise ValueError("Incomplete native favorite metadata.")
     guid(state["layerGuid"])
     return {"port": port, **state}
+
+
+async def export_favorite(client, name: str, element_type: str, port: int) -> dict:
+    """Export one exact favorite without changing project settings."""
+    before = await get_favorite_metadata(client, name, element_type, port)
+    directory = Path(tempfile.mkdtemp(prefix="archicad-favorite-")).resolve()
+    result = await grids._addon(
+        client,
+        port,
+        "ExportFavorite",
+        {
+            "name": name,
+            "elementType": element_type,
+            "directory": str(directory),
+            "expectedState": {key: value for key, value in before.items() if key != "port"},
+        },
+    )
+    if result.get("exported") is not True or result.get("directory") != str(directory):
+        raise ValueError("Archicad did not confirm the favorite export.")
+    files = []
+    for path in sorted(directory.rglob("*")):
+        if path.is_symlink() or not path.resolve().is_relative_to(directory):
+            raise ValueError("Unexpected linked file in favorite export.")
+        if path.is_file():
+            with path.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            files.append({"path": str(path), "sha256": digest, "bytes": path.stat().st_size})
+    if not files or any(item["bytes"] == 0 for item in files):
+        raise ValueError("Favorite export did not yield complete files.")
+    return {"favorite": before, "directory": str(directory), "files": files}
 
 
 def metadata(state):

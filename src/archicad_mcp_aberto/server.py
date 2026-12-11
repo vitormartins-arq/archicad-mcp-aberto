@@ -323,6 +323,11 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         )
 
     @mcp.tool(annotations=WRITE)
+    async def export_favorite(ctx: Context, name: str, element_type: str, port: int) -> dict:
+        """Export an exact favorite to a new local folder and return file hashes."""
+        return await favorite_metadata.export_favorite(client_of(ctx), name, element_type, port)
+
+    @mcp.tool(annotations=WRITE)
     async def edit_favorite_metadata(
         ctx: Context,
         request: favorite_metadata.FavoritePatch,

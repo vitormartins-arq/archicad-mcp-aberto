@@ -1,6 +1,8 @@
 """Offline orchestration and selective metadata verification; not live SDK proof."""
 
+import hashlib
 from copy import deepcopy
+from pathlib import Path
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -160,3 +162,29 @@ async def test_unknown_patch_not_retried_or_saved(native, monkeypatch):
 def test_invalid_requests_refused(payload):
     with pytest.raises(ValueError):
         fm.FavoritePatch.model_validate(payload)
+
+
+@pytest.mark.parametrize("element_type", ["Object", "Lamp"])
+async def test_export_preserves_snapshot_and_returns_file_hash(native, monkeypatch, element_type):
+    client, state, writes, backup, save = native
+    state["elementType"] = element_type
+    data = b"favorite export"
+
+    async def addon(client, port, command, params=None, timeout=None):
+        assert port == 19725
+        if command == "GetFavoriteMetadata":
+            return deepcopy(state)
+        assert command == "ExportFavorite"
+        assert params["expectedState"] == state
+        assert params["elementType"] == element_type
+        destination = Path(params["directory"])
+        assert not list(destination.iterdir())
+        (destination / "favorite.xml").write_bytes(data)
+        return {"exported": True, "directory": str(destination)}
+
+    monkeypatch.setattr(fm.grids, "_addon", addon)
+    result = await fm.export_favorite(client, state["name"], element_type, 19725)
+    assert result["files"][0]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert not writes
+    backup.assert_not_called()
+    save.assert_not_called()
