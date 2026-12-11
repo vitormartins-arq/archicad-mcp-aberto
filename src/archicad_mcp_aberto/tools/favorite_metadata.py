@@ -16,6 +16,9 @@ from archicad_mcp_aberto.tools import grids, model_tasks, write
 from archicad_mcp_aberto.tools.surface_management import guid
 
 
+SUPPORTED_TYPES = ("Wall", "Slab", "Object", "Lamp")
+
+
 class Classification(write.InputModel):
     system_guid: str
     item_guid: str
@@ -30,8 +33,8 @@ class FavoritePatch(write.InputModel):
 
     @model_validator(mode="after")
     def checked(self):
-        if self.element_type != "Wall" or not self.name.strip() or self.name != self.name.strip():
-            raise ValueError("An exact existing Wall favorite name is required.")
+        if self.element_type not in SUPPORTED_TYPES or not self.name.strip() or self.name != self.name.strip():
+            raise ValueError("An exact existing favorite name and supported element type are required.")
         if not any((self.layer_guid, self.classification, self.structural_function_guid)):
             raise ValueError("Request at least one metadata change.")
         for value in (self.layer_guid, self.structural_function_guid):
@@ -66,8 +69,8 @@ _states: WeakKeyDictionary = WeakKeyDictionary()
 
 
 async def get_favorite_metadata(client, name, element_type="Wall", port=None):
-    if element_type != "Wall" or not isinstance(name, str) or not name.strip():
-        raise ValueError("Only an exact existing Wall favorite is supported initially.")
+    if element_type not in SUPPORTED_TYPES or not isinstance(name, str) or not name.strip():
+        raise ValueError("An exact existing favorite name and supported element type are required.")
     port = await resolve_port(client, port)
     state = await grids._addon(
         client, port, "GetFavoriteMetadata", {"name": name, "elementType": element_type}

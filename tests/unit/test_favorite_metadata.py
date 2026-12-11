@@ -154,7 +154,7 @@ async def test_unknown_patch_not_retried_or_saved(native, monkeypatch):
         {"name": "Wall"},
         {"name": " Wall", "layer_guid": NEW_LAYER},
         {"name": "Wall", "layer_guid": "bad"},
-        {"name": "Wall", "element_type": "Object", "layer_guid": NEW_LAYER},
+        {"name": "Wall", "element_type": "Unsupported", "layer_guid": NEW_LAYER},
     ],
 )
 def test_invalid_requests_refused(payload):

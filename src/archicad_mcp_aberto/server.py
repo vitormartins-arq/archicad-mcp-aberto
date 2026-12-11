@@ -317,7 +317,7 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
     async def get_favorite_metadata(
         ctx: Context, name: str, element_type: str = "Wall", port: int | None = None
     ) -> dict:
-        """Read one existing Wall favorite's layer, classifications and structural role."""
+        """Read one Wall, Slab, Object or Lamp favorite's metadata."""
         return await favorite_metadata.get_favorite_metadata(
             client_of(ctx), name, element_type, port
         )
@@ -330,7 +330,7 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         dry_run: bool = True,
         confirmation_token: str | None = None,
     ) -> dict:
-        """Patch layer/classification/optional structural function of an existing Wall favorite.
+        """Patch layer/classification/optional structural function of an existing Wall, Slab, Object or Lamp favorite.
 
         Native masked change; preview/token, verified PLN backup and independent read-back.
         No temporary element or cached profile source. Requires matching companion candidate.
