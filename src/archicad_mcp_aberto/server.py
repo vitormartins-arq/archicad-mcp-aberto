@@ -79,6 +79,7 @@ from archicad_mcp_aberto.tools import sections as sections_tool
 from archicad_mcp_aberto.tools import selection as selection_tool
 from archicad_mcp_aberto.tools import solids as solids_tool
 from archicad_mcp_aberto.tools import stairs as stairs_tool
+from archicad_mcp_aberto.tools import curtain_walls as curtain_walls_tool
 from archicad_mcp_aberto.tools import stories as stories_tool
 from archicad_mcp_aberto.tools import surfaces as surfaces_tool
 from archicad_mcp_aberto.tools import texts as texts_tool
@@ -1731,6 +1732,60 @@ def create_server(client_factory: Callable[[], ArchicadClient] | None = None) ->
         one-use token and receipt; never saves."""
         return await morphs_tool.create_morphs(
             client_of(ctx), morphs, port, dry_run, confirmation_token
+        )
+
+    @mcp.tool(annotations=WRITE)
+    async def create_curtain_walls(
+        ctx: Context,
+        walls: list[curtain_walls_tool.CurtainWallCreate],
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Preview one-row curtain walls from an existing favorite. Column widths
+        and height are in metres. Apply with a single-use token. Never saves."""
+        return await curtain_walls_tool.create_curtain_walls(
+            client_of(ctx), walls, port, dry_run, confirmation_token,
+        )
+
+    @mcp.tool(annotations=WRITE)
+    async def modify_curtain_wall_panel(
+        ctx: Context,
+        panel: curtain_walls_tool.PanelEdit,
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Assign an existing panel class by exact name. Supply panel and wall GUIDs."""
+        return await curtain_walls_tool.modify_component(
+            client_of(ctx), panel, port, dry_run, confirmation_token,
+        )
+
+    @mcp.tool(annotations=WRITE)
+    async def modify_curtain_wall_frame(
+        ctx: Context,
+        frame: curtain_walls_tool.FrameEdit,
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Edit the contour in metres of one existing frame in a specific curtain wall."""
+        return await curtain_walls_tool.modify_component(
+            client_of(ctx), frame, port, dry_run, confirmation_token,
+        )
+
+    @mcp.tool(annotations=WRITE)
+    async def copy_curtain_wall_panel_class_materials(
+        ctx: Context,
+        edit: curtain_walls_tool.ClassMaterialsCopy,
+        port: int | None = None,
+        dry_run: bool = True,
+        confirmation_token: str | None = None,
+    ) -> dict:
+        """Copy materials between named classes of two curtain walls. Requires the
+        experimental companion. Preview and verify the target class and wall."""
+        return await curtain_walls_tool.copy_class_materials(
+            client_of(ctx), edit, port, dry_run, confirmation_token,
         )
 
     @mcp.tool(annotations=WRITE)

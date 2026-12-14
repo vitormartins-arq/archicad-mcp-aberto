@@ -606,6 +606,27 @@ OPERATIONS["create_stairs"] = (
     "the API until someone clicks it.",
 )
 CREATE_COMMANDS["create_stairs"] = ("CreateStairs", "stairsData")
+CREATE_COMMANDS["create_curtain_walls"] = ("CreateCurtainWalls", "curtainWallsData")
+OPERATIONS["copy_curtain_wall_panel_class_materials"] = (
+    "curtain wall class material",
+    "curtain_wall_class_receipt_id",
+    "Changes the shared material definition of one class on the target curtain wall.",
+)
+OPERATIONS["modify_curtain_wall_panels"] = (
+    "curtain wall panel",
+    "curtain_wall_panel_receipt_id",
+    "Changes the existing panel class.",
+)
+OPERATIONS["modify_curtain_wall_frames"] = (
+    "curtain wall frame",
+    "curtain_wall_frame_receipt_id",
+    "Changes only the frame contour.",
+)
+OPERATIONS["create_curtain_walls"] = (
+    "curtain wall",
+    "curtain_wall_receipt_id",
+    "Panel and frame classes are inherited from the selected favorite.",
+)
 OPERATIONS["create_wall_thickness_dimensions"] = (
     "wall thickness dimension",
     "dimension_receipt_id",

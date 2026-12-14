@@ -24,6 +24,11 @@ set (AddOnName "ArchicadMcpAberto_AC${AC_VERSION}_${NamePostFix}")
 
 project (${AddOnName})
 
+option (AC_EXPERIMENTAL_CURTAIN_WALL_CLASSES "Enable the curtain wall class pilot command" OFF)
+if (AC_EXPERIMENTAL_CURTAIN_WALL_CLASSES)
+	add_compile_definitions (AC_EXPERIMENTAL_CURTAIN_WALL_CLASSES)
+endif ()
+
 # The resource compiler reads ResourceObjects, so the MDID header goes there.
 configure_file (Sources/DeveloperIds.hpp.in ${CMAKE_BINARY_DIR}/ResourceObjects/DeveloperIds.hpp @ONLY)
 
