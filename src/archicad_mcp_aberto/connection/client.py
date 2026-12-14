@@ -176,10 +176,11 @@ class ArchicadClient:
         parameters: dict[str, Any] | None = None,
         *,
         timeout: float | None = None,
+        namespace: str = OWN_ADDON_NAMESPACE,
     ) -> dict[str, Any]:
         """Run a command of this project's own add-on (addon/) through ExecuteAddOnCommand."""
         request: dict[str, Any] = {
-            "addOnCommandId": {"commandNamespace": OWN_ADDON_NAMESPACE, "commandName": name}
+            "addOnCommandId": {"commandNamespace": namespace, "commandName": name}
         }
         if parameters is not None:
             request["addOnCommandParameters"] = parameters

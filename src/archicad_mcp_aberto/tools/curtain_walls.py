@@ -230,6 +230,7 @@ class ClassMaterialsCopy(modify._Edit):
     source_guid: str
     target_class: Annotated[str, Field(min_length=1)]
     source_class: Annotated[str, Field(min_length=1)]
+    closed_beta: bool = False
 
 
 def _panel_class(wall, name):
@@ -247,10 +248,11 @@ async def _materials_plan(client, entries, port, operation):
     if entry.guid == source_guid:
         raise ValueError("Use two distinct curtain walls.")
     port, target, (before,) = await edit._editable(client, [entry.guid], port)
+    namespace = "LABToolsBetaMCP" if entry.closed_beta else "ArchicadMcpAberto"
     ability = await client.command(
         port,
         "IsAddOnCommandAvailable",
-        {"addOnCommandId": {"commandNamespace": "ArchicadMcpAberto", "commandName": CLASS_COMMAND}},
+        {"addOnCommandId": {"commandNamespace": namespace, "commandName": CLASS_COMMAND}},
     )
     if ability.get("available") is not True:
         raise ValueError("The loaded companion does not have the curtain wall class pilot.")
@@ -274,6 +276,7 @@ async def _materials_plan(client, entries, port, operation):
         "source_before": source,
         "expected": expected,
         "groups_before": await selection._groups_of(client, port, [entry.guid]),
+        "namespace": namespace,
         "parameters": {
             "targetGuid": entry.guid,
             "sourceGuid": source_guid,
@@ -289,7 +292,9 @@ async def _materials_dispatch(client, receipt):
     port = receipt["target"]["port"]
     timeout = receipt["write_timeout_seconds"]
     try:
-        result = await client.own_addon(port, CLASS_COMMAND, item["parameters"], timeout=timeout)
+        result = await client.own_addon(
+            port, CLASS_COMMAND, item["parameters"], timeout=timeout, namespace=item["namespace"]
+        )
     except ArchicadError as exc:
         item.update(status="unknown", error=str(exc))
         receipt["warning"] = "Inspect the curtain wall before attempting another edit."
