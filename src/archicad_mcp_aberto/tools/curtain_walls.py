@@ -129,7 +129,7 @@ class FrameContour(write.InputModel):
 
     @model_validator(mode="after")
     def ordered(self):
-        if self.a1 + self.a2 <= 0 or self.b2 <= self.b1:
+        if self.a1 + self.a2 <= 0 or self.b1 + self.b2 <= 0:
             raise ValueError("Frame contour must have positive width and depth.")
         return self
 
@@ -137,6 +137,7 @@ class FrameContour(write.InputModel):
 class FrameEdit(modify._Edit):
     owner_guid: str
     contour: FrameContour
+    expect_custom_frame: bool = False
 
 
 async def _children(client, port, owner_guid, key):
@@ -182,6 +183,8 @@ async def _component_plan(client, entries, port, operation):
         parameters = {"panelId": {"guid": entry.guid}, "classIndex": expected["classIndex"]}
     else:
         expected = {**before["details"], "frameContour": entry.contour.model_dump()}
+        if entry.expect_custom_frame:
+            expected.update(className="", classIndex=-1, type="Custom")
         parameters = {"frameId": {"guid": entry.guid}, "frameContour": expected["frameContour"]}
     item = {
         "index": 0,
