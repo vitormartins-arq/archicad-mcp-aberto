@@ -18,6 +18,8 @@ class CurtainWallCreate(write._Favored):
     height: write.Positive
     columns: Annotated[list[write.Positive], Field(min_length=1, max_length=20)]
     return_end: write.Point | None = None
+    single_panel_class: Annotated[int, Field(ge=1)] | None = None
+    expected_panel_class: Annotated[str, Field(min_length=1)] | None = None
 
 
 async def _plan(client, entries, port, operation):
@@ -47,7 +49,23 @@ async def _plan(client, entries, port, operation):
             "primaryPattern": {"sizes": entry.columns, "logic": "FixedSizes"},
             "secondaryPattern": {"sizes": [entry.height], "logic": "FixedSizes"},
         }
-        items.append({"index": index, "status": "ready", "parameters": parameters})
+        item = {"index": index, "status": "ready", "parameters": parameters}
+        if entry.single_panel_class is not None:
+            if (
+                len(entry.columns) != 1
+                or entry.return_end is not None
+                or not entry.expected_panel_class
+            ):
+                raise ValueError(
+                    "A single panel class requires a straight one-column wall and a class name."
+                )
+            parameters["cells"] = [
+                {"columnIndex": 0, "rowIndex": 0, "panelClassIndex": entry.single_panel_class}
+            ]
+            item["expected_panel_class"] = entry.expected_panel_class
+        elif entry.expected_panel_class is not None:
+            raise ValueError("Supply the panel class index with its expected name.")
+        items.append(item)
     return {"operation": operation, "target": target, "items": items}
 
 
@@ -64,7 +82,19 @@ def _mismatches(item, row):
             "secondaryPattern": p["secondaryPattern"],
         },
     }
-    return write._mismatches(expected, row)
+    differences = write._mismatches(expected, row)
+    if "cells" in p:
+        details = row.get("details", {})
+        cells = details.get("cells", [])
+        index = p["cells"][0]["panelClassIndex"]
+        if len(cells) != 1 or cells[0].get("panelClassIndex") != index:
+            differences.append("details.cells")
+        if not any(
+            c.get("classIndex") == index and c.get("className") == item["expected_panel_class"]
+            for c in details.get("panelClasses", [])
+        ):
+            differences.append("details.panelClasses")
+    return differences
 
 
 async def _dispatch(client, receipt):
